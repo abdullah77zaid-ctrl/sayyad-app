@@ -6606,4 +6606,68 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
   window.SayyadGuard = fix;
 })();
 
+</script><script id="sy-final-js">
+/* صيّاد — تاريخ اليوم في «اليوم» + إزالة تاب «المحلات» من الخريطة (المحلات من المزيد بس) */
+(function () {
+  'use strict';
+
+  function hideMapShops() {
+    ['s-Map', 's-MapEN'].forEach(function (id) {
+      var sec = document.getElementById(id);
+      if (!sec) return;
+      var all = sec.querySelectorAll('button,a,div,span');
+      for (var i = 0; i < all.length; i++) {
+        var e = all[i];
+        if (e.children.length) continue;
+        var t = (e.textContent || '').trim();
+        if (!/^(المحلات|Shops)$/.test(t)) continue;
+        var host = e.closest('button,a') || e.parentElement || e;
+        if (host.getAttribute('data-sy-hid') === '1') continue;
+        host.setAttribute('data-sy-hid', '1');
+        host.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  function addDate() {
+    ['s-Home', 's-HomeEN'].forEach(function (id) {
+      var sec = document.getElementById(id);
+      if (!sec) return;
+      var en = /EN$/.test(id);
+      var h1 = null, hs = sec.querySelectorAll('h1'), i;
+      for (i = 0; i < hs.length; i++) {
+        if (/اليوم|Today/.test(hs[i].textContent || '')) { h1 = hs[i]; break; }
+      }
+      if (!h1 || !h1.parentElement) return;
+      var box = h1.parentElement;
+      var el = box.querySelector('.sy-today');
+      if (!el) { el = document.createElement('div'); el.className = 'sy-today'; box.appendChild(el); }
+      var d = new Date(), txt;
+      try {
+        txt = d.toLocaleDateString(en ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+      } catch (e) { txt = d.toDateString(); }
+      if (!txt || !/[0-9٠-٩]/.test(txt)) txt = d.toDateString();
+      if (el.textContent !== txt) el.textContent = txt;
+      el.setAttribute('style', 'margin-top:5px;font:600 13px Alexandria,sans-serif;color:#FFD27A;letter-spacing:.2px');
+    });
+  }
+
+  function run() {
+    try { hideMapShops(); } catch (e) {}
+    try { addDate(); } catch (e) {}
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+  else run();
+  [200, 800, 2000, 4000].forEach(function (t) { setTimeout(run, t); });
+  setInterval(run, 2000);
+  var prev = window.show;
+  if (typeof prev === 'function' && !prev.__syFinal) {
+    var w = function (n) { var r = prev.apply(this, arguments); setTimeout(run, 0); setTimeout(run, 150); return r; };
+    w.__syFinal = true;
+    window.show = w;
+  }
+  window.SayyadFinal = run;
+})();
+
 </script></body></html>
