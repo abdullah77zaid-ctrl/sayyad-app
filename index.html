@@ -6540,8 +6540,8 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
 #stage{display:block !important}
 #stage>section{height:100% !important;min-height:100% !important;max-height:100% !important;overflow:hidden !important}
 #stage>section>div:first-child{height:100% !important;max-height:100% !important;overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch !important;overscroll-behavior:contain !important}
-#stage>section>div:first-child>img[style*="position:absolute"],
-#stage>section>div:first-child>div[style*="position:absolute"][style*="inset:0"]{position:fixed !important;left:0 !important;top:0 !important;width:100% !important;height:100% !important}
+#stage>section>div:first-child>img[style*="position:absolute"]{position:absolute !important;left:0 !important;top:0 !important;width:100% !important;height:100vh !important;-webkit-mask-image:linear-gradient(to bottom,#000 62%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to bottom,#000 62%,rgba(0,0,0,0) 100%)}
+#stage>section>div:first-child>div[style*="position:absolute"][style*="inset:0"]{position:absolute !important;left:0 !important;top:0 !important;width:100% !important;height:100vh !important}
 #stage>section>div:first-child>*{flex-shrink:0 !important}
 #stage>section>div:first-child>nav{position:sticky !important;bottom:0 !important;z-index:60 !important;margin-top:auto !important;flex-shrink:0 !important}
 #stage #demo{margin:0 !important;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px)) !important}
@@ -6738,8 +6738,13 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
       for (i = 0; i < k.length; i++) { if (k[i].tagName === 'DIV') { d = k[i]; break; } }
       if (!d || d.__syScrollWatched) return;
       d.__syScrollWatched = true;
+      var lastTop = 0;
       d.addEventListener('scroll', function () {
-        document.body.classList.toggle('sy-scrolled', d.scrollTop > 40);
+        var t = d.scrollTop;
+        if (t <= 40) document.body.classList.remove('sy-scrolled');
+        else if (t > lastTop + 2) document.body.classList.add('sy-scrolled');
+        else if (t < lastTop - 2) document.body.classList.remove('sy-scrolled');
+        lastTop = t;
       }, { passive: true });
     } catch (e) {}
   }
@@ -6905,28 +6910,46 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
     var set = daily.sunset && daily.sunset[0] ? new Date(daily.sunset[0]) : null;
     var riseMin = rise ? rise.getHours() * 60 + rise.getMinutes() : null;
     var setMin = set ? set.getHours() * 60 + set.getMinutes() : null;
-    var waveAt = {};
-    if (mh.time) for (var i = 0; i < mh.time.length; i++) waveAt[mh.time[i]] = mh.wave_height ? mh.wave_height[i] : null;
-    var out = [], now = new Date();
+    var sea = (mh.sea_level_height_msl || []);
+    var seaAt = {};
+    if (mh.time) for (var i = 0; i < mh.time.length; i++) seaAt[mh.time[i]] = sea[i];
+    var press = fh.surface_pressure || [];
+    var nowH = new Date().getHours();
+    var out = [];
     for (var k = 0; k < fh.time.length; k++) {
       var iso = fh.time[k];
       if (String(iso).indexOf(key) !== 0) continue;
-      var dt = new Date(iso);
-      var minOfDay = dt.getHours() * 60;
-      var sc = (typeof window.scoreHour === 'function' ? window.scoreHour : localScore)(fh.wind_speed_10m ? fh.wind_speed_10m[k] : null, waveAt[iso], minOfDay, riseMin, setMin, fh.weather_code ? fh.weather_code[k] : null);
-      out.push({ h: dt.getHours(), sc: sc });
+      var dt = new Date(iso), h = dt.getHours(), minOfDay = h * 60;
+      var sc = localScore(fh.wind_speed_10m ? fh.wind_speed_10m[k] : null, seaAt[iso] === undefined ? null : (mh.wave_height ? mh.wave_height[k] : null), minOfDay, riseMin, setMin, fh.weather_code ? fh.weather_code[k] : null);
+      /* المد: نفس منطق التطبيق (فرق ساعتين، عتبة 0.03) */
+      var s0 = seaAt[iso], s2 = mh.time ? seaAt[mh.time[k + 2]] : null;
+      var tdPts = 0;
+      if (typeof s0 === 'number' && typeof s2 === 'number') {
+        var dd = s2 - s0;
+        tdPts = dd > 0.03 ? 8 : (dd < -0.03 ? 4 : 0);
+      }
+      /* الضغط: نفس عتبات التطبيق (فرق 3 ساعات) */
+      var pNow = press[k], pPrev = press[Math.max(0, k - 3)];
+      var prPts = 3;
+      if (typeof pNow === 'number' && typeof pPrev === 'number') {
+        var pd = pNow - pPrev;
+        prPts = pd <= -2 ? -5 : (pd <= -0.8 ? 3 : 10);
+      }
+      sc = Math.max(0, Math.min(100, Math.round(sc + tdPts + prPts)));
+      out.push({ h: h, sc: sc, past: h < nowH });
     }
     if (!out.length) return null;
     var groups = [], cur = null;
     out.forEach(function (x) {
-      if (cur && x.h === cur.end + 1 && Math.abs(x.sc - cur.best) <= 15) { cur.end = x.h; cur.best = Math.max(cur.best, x.sc); return; }
-      cur = { start: x.h, end: x.h, best: x.sc };
+      if (cur && x.h === cur.end + 1 && x.sc === cur.sc) { cur.end = x.h; return; }
+      cur = { start: x.h, end: x.h, sc: x.sc, past: x.past && x.h < nowH };
       groups.push(cur);
     });
-    var good = groups.filter(function (g) { return g.best >= 70; });
-    if (!good.length) { groups.sort(function (a, b) { return b.best - a.best; }); good = groups.slice(0, 3); }
-    good.sort(function (a, b) { return b.best - a.best; });
-    return good;
+    var future = groups.filter(function (g) { return !g.past; });
+    var past = groups.filter(function (g) { return g.past; });
+    var bySc = function (a, b) { return b.sc - a.sc || a.start - b.start; };
+    future.sort(bySc); past.sort(bySc);
+    return future.slice(0, 4).concat(past.slice(0, 3));
   }
 
   function build() {
@@ -6951,8 +6974,9 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
       if (w && w.length) {
         card(sec, 'sy-pro-windows', en ? "Today's fishing windows (same score as the % above)" : 'مواعيد الصيد النهاردة (بنفس تقييم النسبة اللي فوق)',
           w.map(function (g) {
-            var span = (en ? '' : '') + hourLabel(g.start) + (g.end > g.start ? ' – ' + hourLabel(g.end + 1) : '');
-            return [span, (en ? g.best + '%' : ar(g.best) + '%')];
+            var span = hourLabel(g.start) + (g.end > g.start ? ' – ' + hourLabel(g.end + 1) : '');
+            if (g.past) span += en ? ' (past)' : ' (فات)';
+            return [span, (en ? g.sc + '%' : ar(g.sc) + '%')];
           }));
       }
     });

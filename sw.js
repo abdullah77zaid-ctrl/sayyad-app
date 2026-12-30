@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sayyad-pwa-v32-win';
+const CACHE_NAME = 'sayyad-pwa-v34-seam';
 const APP_ASSETS = [
   './',
   './index.html',
