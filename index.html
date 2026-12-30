@@ -6415,9 +6415,9 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
 #stage img[style*="width:390px"],#stage img[style*="width: 390px"]{width:100% !important;max-width:none !important}
 /* stage = real viewport height (iPhone standalone) so no dark band at the bottom */
 #stage{height:100vh !important;height:100dvh !important}
-#stage{display:flex !important;flex-direction:column !important}
-#stage>section{flex:1 1 auto !important;height:auto !important;max-height:none !important;min-height:0 !important;overflow:hidden !important}
-#stage #demo{flex:none !important;margin:0 !important;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px)) !important}
+#stage{display:block !important}
+#stage>section{height:100% !important;min-height:100% !important;max-height:100% !important;overflow:hidden !important}
+#stage #demo{margin:0 !important;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px)) !important}
 #stage>section>div:first-child{height:100% !important;max-height:100% !important}
 #stage>section>div:first-child{padding-top:max(30px,calc(18px + env(safe-area-inset-top,0px))) !important;padding-bottom:max(12px,env(safe-area-inset-bottom,0px)) !important}
 /* shops: the column scrolls as one page instead of a squeezed inner list */
@@ -6521,6 +6521,44 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   setTimeout(boot, 1200);
+})();
+
+</script><script id="sy-guard-js">
+/* صيّاد — حرس أمان: لو الشاشة اتفلطت أو مفيش حاجة ظاهرة، نرجّعها للمقاس الحقيقي */
+(function () {
+  'use strict';
+  function h() { return window.innerHeight || document.documentElement.clientHeight || 800; }
+  function fix() {
+    try {
+      var st = document.getElementById('stage');
+      if (!st) return;
+      var vh = h();
+      st.style.setProperty('height', vh + 'px', 'important');
+      var vis = document.querySelector('#stage section:not([hidden])');
+      if (!vis) {
+        try { if (typeof window.show === 'function') window.show('Main'); } catch (e) {}
+        var m = document.getElementById('s-Main');
+        if (m && m.hidden) { m.hidden = false; }
+        vis = document.querySelector('#stage section:not([hidden])');
+      }
+      if (!vis) return;
+      var r = vis.getBoundingClientRect();
+      if (r.height < 200 || r.width < 100) {
+        vis.style.setProperty('height', vh + 'px', 'important');
+        vis.style.setProperty('min-height', vh + 'px', 'important');
+        var inner = vis.firstElementChild;
+        if (inner) {
+          inner.style.setProperty('height', vh + 'px', 'important');
+          inner.style.setProperty('min-height', vh + 'px', 'important');
+        }
+      }
+    } catch (e) {}
+  }
+  [200, 900, 2000, 3500].forEach(function (t) { setTimeout(fix, t); });
+  window.addEventListener('resize', function () { setTimeout(fix, 200); });
+  window.addEventListener('orientationchange', function () { setTimeout(fix, 400); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fix, 300); });
+  window.SayyadGuard = fix;
 })();
 
 </script></body></html>
