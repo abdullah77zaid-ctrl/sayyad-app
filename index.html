@@ -6559,10 +6559,13 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
 
 /* language toggle: below the iOS status bar, next to the back button */
 #lang{position:fixed !important;left:12px !important;right:auto !important;top:calc(env(safe-area-inset-top,0px) + 104px) !important;margin:0 !important;width:40px !important;height:40px !important;border-radius:999px !important;font:600 13px Alexandria,sans-serif !important;background:rgba(4,22,38,.9) !important;border:1px solid rgba(255,255,255,.45) !important;color:#fff !important;z-index:181 !important;display:flex !important;align-items:center !important;justify-content:center !important;box-shadow:0 6px 16px rgba(0,0,0,.45) !important}
-/* «محلات قريبة منك» كانت مخفية في المزيد — بنظهرها */
+/* «محلات العدة» كانت مخفية في المزيد — بنظهرها */
 #s-More a[href="#Shops"],#s-MoreEN a[href="#ShopsEN"],#s-More a[href="#ShopsEN"],#s-MoreEN a[href="#Shops"]{display:flex !important;flex-direction:column !important}
 /* «هاوي ولا برو» اتشال من المزيد (الشاشة نفسها موجودة) */
 #s-More a[href="#Plans"],#s-MoreEN a[href="#PlansEN"],#s-More a[href="#PlansEN"],#s-MoreEN a[href="#Plans"]{display:none !important}
+/* أزرار الرجوع واللغة تخفى لما تنزل في الصفحة — عشان متغطيش المحتوى */
+body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-events:none !important}
+#sy-back,#lang{transition:opacity .18s ease}
 </style><script id="sy-fluid-js">
 (function () {
   'use strict';
@@ -6727,6 +6730,21 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
   window.addEventListener('resize', function () { setTimeout(fix, 200); });
   window.addEventListener('orientationchange', function () { setTimeout(fix, 400); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fix, 300); });
+  function watchScroll() {
+    try {
+      var v = document.querySelector('#stage section:not([hidden])');
+      if (!v) return;
+      var d = null, k = v.children, i;
+      for (i = 0; i < k.length; i++) { if (k[i].tagName === 'DIV') { d = k[i]; break; } }
+      if (!d || d.__syScrollWatched) return;
+      d.__syScrollWatched = true;
+      d.addEventListener('scroll', function () {
+        document.body.classList.toggle('sy-scrolled', d.scrollTop > 40);
+      }, { passive: true });
+    } catch (e) {}
+  }
+  setInterval(watchScroll, 800);
+  watchScroll();
   window.SayyadGuard = fix;
 })();
 
@@ -6853,6 +6871,64 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
     var nav = host.querySelector('nav');
     if (nav) host.insertBefore(box, nav); else host.appendChild(box);
   }
+
+
+  /* نفس معادلة التطبيق scoreHour بالحرف (النسخة الأصلية مش متاحة من برة السكربت) */
+  function localScore(wind, wave, minOfDay, sunriseMin, sunsetMin, wmo) {
+    var sc = 30;
+    if (typeof wind === 'number' && isFinite(wind)) {
+      if (wind < 10) sc += 20; else if (wind < 20) sc += 15; else if (wind < 30) sc += 5; else sc -= 20;
+    }
+    if (typeof wave === 'number' && isFinite(wave)) {
+      if (wave < 0.5) sc += 15; else if (wave < 1.0) sc += 10; else if (wave < 1.5) sc += 2; else sc -= 25;
+    }
+    if (sunriseMin !== null && sunsetMin !== null && minOfDay !== null) {
+      var ds = Math.abs(minOfDay - sunriseMin), dt2 = Math.abs(minOfDay - sunsetMin);
+      if (Math.min(ds, dt2) <= 120) sc += 15;
+      else if (minOfDay >= 300 && minOfDay <= 600) sc += 8;
+      else if (minOfDay >= 960 && minOfDay <= 1140) sc += 8;
+    }
+    var DANGER = [95, 96, 99], CAUTION = [51, 53, 55, 61, 63, 65, 80, 81, 82];
+    if (DANGER.indexOf(wmo) >= 0) sc -= 35; else if (CAUTION.indexOf(wmo) >= 0) sc -= 12;
+    return Math.max(0, Math.min(100, Math.round(sc)));
+  }
+
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function hourLabel(h) { return pad2(h) + ':00'; }
+  function windows() {
+    var d = data(), f = d.forecast || {}, m = d.marine || {};
+    var fh = f.hourly || {}, mh = m.hourly || {}, daily = f.daily || {};
+    if (!fh.time || !fh.time.length) return null;
+    var day = new Date();
+    var key = day.getFullYear() + '-' + pad2(day.getMonth() + 1) + '-' + pad2(day.getDate());
+    var rise = daily.sunrise && daily.sunrise[0] ? new Date(daily.sunrise[0]) : null;
+    var set = daily.sunset && daily.sunset[0] ? new Date(daily.sunset[0]) : null;
+    var riseMin = rise ? rise.getHours() * 60 + rise.getMinutes() : null;
+    var setMin = set ? set.getHours() * 60 + set.getMinutes() : null;
+    var waveAt = {};
+    if (mh.time) for (var i = 0; i < mh.time.length; i++) waveAt[mh.time[i]] = mh.wave_height ? mh.wave_height[i] : null;
+    var out = [], now = new Date();
+    for (var k = 0; k < fh.time.length; k++) {
+      var iso = fh.time[k];
+      if (String(iso).indexOf(key) !== 0) continue;
+      var dt = new Date(iso);
+      var minOfDay = dt.getHours() * 60;
+      var sc = (typeof window.scoreHour === 'function' ? window.scoreHour : localScore)(fh.wind_speed_10m ? fh.wind_speed_10m[k] : null, waveAt[iso], minOfDay, riseMin, setMin, fh.weather_code ? fh.weather_code[k] : null);
+      out.push({ h: dt.getHours(), sc: sc });
+    }
+    if (!out.length) return null;
+    var groups = [], cur = null;
+    out.forEach(function (x) {
+      if (cur && x.h === cur.end + 1 && Math.abs(x.sc - cur.best) <= 15) { cur.end = x.h; cur.best = Math.max(cur.best, x.sc); return; }
+      cur = { start: x.h, end: x.h, best: x.sc };
+      groups.push(cur);
+    });
+    var good = groups.filter(function (g) { return g.best >= 70; });
+    if (!good.length) { groups.sort(function (a, b) { return b.best - a.best; }); good = groups.slice(0, 3); }
+    good.sort(function (a, b) { return b.best - a.best; });
+    return good;
+  }
+
   function build() {
     ['s-HomePro', 's-HomeProEN'].forEach(function (id) {
       var sec = document.getElementById(id);
@@ -6871,6 +6947,14 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
       if (daily.sunset && daily.sunset[0]) rows.push([en ? 'Sunset' : 'الغروب', t24(daily.sunset[0], en)]);
       if (ok(m.hourly && m.hourly.wave_period && m.hourly.wave_period[0])) rows.push([en ? 'Wave period' : 'مدة الموج', (en ? m.hourly.wave_period[0] : ar(Math.round(m.hourly.wave_period[0]))) + (en ? ' s' : ' ث')]);
       if (rows.length) card(sec, 'sy-pro-details', en ? 'More live numbers' : 'أرقام حقيقية كمان', rows);
+      var w = windows();
+      if (w && w.length) {
+        card(sec, 'sy-pro-windows', en ? "Today's fishing windows (same score as the % above)" : 'مواعيد الصيد النهاردة (بنفس تقييم النسبة اللي فوق)',
+          w.map(function (g) {
+            var span = (en ? '' : '') + hourLabel(g.start) + (g.end > g.start ? ' – ' + hourLabel(g.end + 1) : '');
+            return [span, (en ? g.best + '%' : ar(g.best) + '%')];
+          }));
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
