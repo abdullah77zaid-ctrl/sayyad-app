@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sayyad-pwa-v18-fluid';
+const CACHE_NAME = 'sayyad-pwa-v19-screens';
 const APP_ASSETS = [
   './',
   './index.html',
