@@ -3364,6 +3364,12 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
     } else {
       secTitle(wrap, en ? 'Quran · stations and reciters' : 'قرآن · إذاعة وقرّاء');
       stationCard(wrap, QURAN_RADIO, 'q');
+      var suraBtn = document.createElement('button');
+      suraBtn.type = 'button';
+      suraBtn.textContent = en ? '\u203a Surahs and offline download' : '\u203a السور والتحميل من غير نت';
+      suraBtn.style.cssText = 'align-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(16,34,52,.78);border:1px solid rgba(217,182,90,.45);color:#FFE7B0;border-radius:20px;padding:14px 16px;font:600 14px Alexandria,sans-serif;cursor:pointer;margin:6px 0';
+      suraBtn.onclick = function () { go(en ? 'QuranEN' : 'Quran'); };
+      wrap.appendChild(suraBtn);
     }
     if (folder.open === 'songs') {
       note(wrap, en ? 'Old songs play as live radio only — they are not downloadable, because the recordings belong to their owners.'
