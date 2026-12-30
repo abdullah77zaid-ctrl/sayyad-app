@@ -1124,7 +1124,9 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
       ]);
       const arJ = arR.ok ? await arR.json() : {};
       const enJ = enR.ok ? await enR.json() : {};
-      const nameAr = [arJ.city || arJ.principalSubdivision, arJ.locality !== arJ.city ? arJ.locality : ''].filter(Boolean).join('، ') || (lat.toFixed(2) + '°, ' + lon.toFixed(2) + '°');
+      const arRaw = [arJ.city || arJ.principalSubdivision, arJ.locality !== arJ.city ? arJ.locality : ''].filter(Boolean).join('، ');
+      const arParts = String(arRaw || '').split(/[،,]/).map(function (x) { return x.trim(); }).filter(function (x) { return x && /[\u0600-\u06FF]/.test(x); });
+      const nameAr = arParts.join('، ') || (arJ.city && /[\u0600-\u06FF]/.test(arJ.city) ? arJ.city : '') || 'موقعك الحالي';
       const nameEn = [enJ.locality !== enJ.city ? enJ.locality : '', enJ.city || enJ.principalSubdivision].filter(Boolean).join(', ') || (lat.toFixed(2) + '°, ' + lon.toFixed(2) + '°');
       return { nameAr, nameEn };
     } catch (e) {
@@ -3995,6 +3997,18 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
   function esc(x) { return String(x || '').replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
   function paint(host, gov) {
     var list = host.querySelector('[data-govlist]');
+    if (gov === 'الإسكندرية') {
+      var AL = ((window.SayyadShops && window.SayyadShops.data) || []).filter(function (x) { return ((x.c || '') + ' ' + (x.a || '')).indexOf('الإسكندرية') >= 0; });
+      list.innerHTML = AL.map(function (d, i) {
+        var tel = d.p ? '<a href="tel:' + esc(d.p) + '" dir="ltr" style="color:#4FD1B5;text-decoration:none;font-size:13px;direction:ltr;unicode-bidi:isolate;display:inline-block">' + esc(d.p) + '</a>' : '<span style="color:#9fb3c8;font-size:12px">مفيش رقم مسجّل</span>';
+        var map = '<a href="https://www.google.com/maps?q=' + d.lat + ',' + d.lon + '" target="_blank" rel="noopener" style="color:#4FD1B5;text-decoration:none;font-size:12px">افتح على الخريطة</a>';
+        return '<div style="padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);margin-bottom:8px;color:#fff">' +
+          '<div style="font-weight:700;font-size:14px">' + (i + 1) + '. ' + esc(d.n) + '</div>' +
+          '<div style="font-size:12px;opacity:.85;margin-top:2px">' + esc(d.c || 'الإسكندرية') + '</div>' +
+          '<div style="display:flex;gap:14px;margin-top:6px;align-items:center">' + tel + map + '</div></div>';
+      }).join('') || '<div style="padding:14px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;font-size:13px">مفيش محلات مسجّلة.</div>';
+      return;
+    }
     var rows = D.filter(function (d) { return d.g === gov; });
     if (!rows.length) {
       list.innerHTML = '<div style="padding:14px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;font-size:13px;line-height:1.7">مفيش محلات مسجّلة عندنا في المحافظة دي لسه. لو تعرف محل، قولنا اسمه ومنطقته وهنضيفه.</div>';
@@ -4017,9 +4031,12 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
     var card = el('div', 'margin:14px 0 6px;padding:14px;border-radius:18px;background:rgba(8,26,44,.86);border:1px solid rgba(255,255,255,.18);color:#fff');
     card.id = 'sy-gov-card';
     window.__syGovCard = card;
-    card.innerHTML = '<div style="font-weight:800;font-size:16px;margin-bottom:8px">محلات في محافظات تانية</div>';
+    card.innerHTML = '<div style="font-weight:800;font-size:16px;margin-bottom:8px">كل المحافظات</div>';
     var sel = el('select', 'width:100%;padding:12px;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22);font-size:14px;font-family:inherit');
-    sel.innerHTML = '<option value="">اختار المحافظة</option>' + G.map(function (g) { return '<option value="' + esc(g[0]) + '">' + esc(g[0]) + ' (' + g[1] + ')</option>'; }).join('');
+    var ALX = ((window.SayyadShops && window.SayyadShops.data) || []).filter(function (x) { return ((x.c || '') + ' ' + (x.a || '')).indexOf('الإسكندرية') >= 0; });
+    sel.innerHTML = '<option value="">اختار المحافظة</option>' +
+      (ALX.length ? '<option value="الإسكندرية">الإسكندرية (' + ALX.length + ')</option>' : '') +
+      G.map(function (g) { return '<option value="' + esc(g[0]) + '">' + esc(g[0]) + ' (' + g[1] + ')</option>'; }).join('');
     card.appendChild(sel);
     var list = el('div', 'margin-top:10px');
     list.setAttribute('data-govlist', '1');
@@ -6473,7 +6490,7 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
     if (stack.length > 24) stack = stack.slice(-24);
     var b = document.getElementById('sy-back');
     if (!b) return;
-    var root = (n === 'Main' || n === 'MainEN');
+    var root = (n === 'Main' || n === 'MainEN' || n === 'Home' || n === 'HomeEN');
     b.classList.toggle('on', !root);
     b.setAttribute('aria-label', /EN$/.test(n) ? 'Back' : 'رجوع');
   }
