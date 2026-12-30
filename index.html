@@ -7169,7 +7169,11 @@ html,body{height:100% !important;background:#041626 !important}
         if (kk.style.bottom) kk.style.setProperty('bottom', 'auto', 'important');
         if (kk.style.top) kk.style.setProperty('top', 'auto', 'important');
         if (kk.tagName === 'DIV' && !(kk.textContent || '').trim() && kk.querySelectorAll('a,button,img,input,svg').length === 0 && kk.getBoundingClientRect().height > 100) {
+          kk.setAttribute('data-v36hid', '1');
           kk.style.setProperty('display', 'none', 'important');
+        } else if (kk.getAttribute('data-v36hid') && (kk.textContent || '').trim()) {
+          kk.removeAttribute('data-v36hid');
+          kk.style.removeProperty('display');
         }
       }
 
@@ -7206,7 +7210,7 @@ html,body{height:100% !important;background:#041626 !important}
 
   /* سطر «قواعد مبدئية · Open-Meteo» اللي كان بيطلع فوق الناف بار (نفس المعلومة موجودة في كارت المصدر) */
   function killFooter() {
-    var n = document.querySelectorAll('#stage section div, #stage section nav *');
+    var n = document.querySelectorAll('#stage *');
     for (var i = 0; i < n.length; i++) {
       var e = n[i];
       if (e.children.length) continue;
@@ -7218,7 +7222,20 @@ html,body{height:100% !important;background:#041626 !important}
     }
   }
 
-  function tick() { try { bg(); armWa(); logBtn(); killFooter(); } catch (e) {} }
+
+  function titles() {
+    var n = document.querySelectorAll('#stage section>div>div');
+    for (var i = 0; i < n.length; i++) {
+      var e = n[i];
+      if (e.children.length === 0 && e.parentElement && e.parentElement.parentElement &&
+          e.parentElement.parentElement.tagName === 'SECTION') {
+        var t = (e.textContent || '').trim();
+        if (t && t.length < 60 && e.getBoundingClientRect().height < 24) e.setAttribute('data-sy-title', '1');
+      }
+    }
+  }
+
+  function tick() { try { bg(); titles(); armWa(); logBtn(); killFooter(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
   [200, 600, 1500, 3000, 6000, 9000].forEach(function (t) { setTimeout(tick, t); });
   var prev = window.show;
@@ -7227,6 +7244,422 @@ html,body{height:100% !important;background:#041626 !important}
     w.__v36 = 1; window.show = w;
   }
   document.addEventListener('click', function () { setTimeout(tick, 120); }, true);
+})();
+</script>
+<style id="sy-v39">/* ===== v39: مقياس واحد لكل الصفحات (خط، كروت، أزرار، مسافات) ===== */
+/* العنوان الرئيسي */
+#stage>section>div:first-child>div>h1{font-size:20px !important;line-height:1.55 !important;font-weight:600 !important;margin:0 !important;letter-spacing:0 !important}
+/* السطر اللي تحت العنوان */
+#stage>section>div:first-child>div>h1+div{font-size:12px !important;line-height:1.7 !important;color:#D9EEF2 !important;font-weight:300 !important}
+/* كل الكروت: نفس نصف القطر ونفس المسافة بينها */
+#stage>section>div:first-child>div{border-radius:24px !important;margin:9px 0 !important}
+/* عنوان الكارت الداخلي */
+#stage>section>div:first-child>div>div:first-child{font-size:13px !important;font-weight:600 !important}
+/* الأزرار واللينكات الرئيسية */
+#stage>section>div:first-child>a,#stage>section>div:first-child>button{min-height:52px !important;border-radius:999px !important;display:flex !important;align-items:center !important;justify-content:center !important;font-size:15px !important;font-weight:600 !important;margin:9px 0 !important}
+/* الناف بار: نفس حجم الخط والأيقونة */
+#stage#stage section nav a{font-size:11px !important}
+#stage#stage section nav a svg{width:22px !important;height:22px !important}
+/* المسافة تحت العنوان موحّدة */
+#stage>section>div:first-child>div:first-child{margin-top:4px !important}
+/* عناوين الأقسام: تاخد ارتفاعها الطبيعي ومتتقصّش */
+#stage>section>div:first-child>div[data-sy-title]{height:auto !important;min-height:24px !important;overflow:visible !important;line-height:1.6 !important}
+/* الكروت اللي فيها كلام: تتمدّد على قد محتواها بدل ما الكلام يطلع بره ويتغطى */
+#stage>section>div:first-child>div{height:auto !important;min-height:0 !important;overflow:visible !important}
+</style>
+<style id="sy-v40">/* ===== v40: حركة خفيفة + موجة + عدّاد + خلفية حسب الوقت ===== */
+#stage#stage .sy-wave-wrap{position:relative !important;height:88px !important;min-height:88px !important;max-height:88px !important;margin:6px 0 4px !important;border-radius:24px !important;overflow:hidden !important;background:linear-gradient(180deg,rgba(10,32,52,.55),rgba(6,20,34,.75)) !important;border:1px solid rgba(255,255,255,.14) !important}
+#stage .sy-wave-wrap canvas{display:block;width:100%;height:100%}
+#stage .sy-wave-lbl{position:absolute;top:8px;inset-inline-start:14px;font:600 11.5px Alexandria,sans-serif;color:#BFE9FF;letter-spacing:.2px}
+/* دخول الكروت واحد ورا التاني */
+@keyframes syIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#stage section:not([hidden])>div>div,#stage section:not([hidden])>div>a{animation:syIn .34s ease both}
+#stage section:not([hidden])>div>div:nth-child(1){animation-delay:.02s}
+#stage section:not([hidden])>div>div:nth-child(2){animation-delay:.05s}
+#stage section:not([hidden])>div>div:nth-child(3){animation-delay:.08s}
+#stage section:not([hidden])>div>div:nth-child(4){animation-delay:.11s}
+#stage section:not([hidden])>div>div:nth-child(5){animation-delay:.14s}
+#stage section:not([hidden])>div>div:nth-child(n+6){animation-delay:.17s}
+/* احتفال الصيدة */
+@keyframes syPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes syDot{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+.sy-celebrate{position:fixed;inset:0;z-index:99998;pointer-events:none}
+.sy-celebrate i{position:absolute;width:9px;height:9px;border-radius:2px;animation:syDot .9s ease-out forwards}
+.sy-badge{display:inline-block;margin:6px 6px 0 0;padding:6px 11px;border-radius:999px;background:rgba(217,182,90,.18);border:1px solid rgba(217,182,90,.5);color:#FFE7B0;font:600 11.5px Alexandria,sans-serif;animation:syPop .4s ease both}
+@media (prefers-reduced-motion: reduce){
+  #stage section:not([hidden])>div>div,#stage section:not([hidden])>div>a{animation:none !important}
+  .sy-celebrate,.sy-badge{display:none !important}
+}
+#stage#stage .sy-score-card{position:relative !important;height:auto !important;min-height:0 !important;padding:14px 18px !important;margin:9px 0 !important;border-radius:24px !important;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(3,22,40,.18) 55%,rgba(255,255,255,.06)) !important;border:1px solid rgba(255,255,255,.26) !important;display:block !important}
+#stage#stage .sy-score-card>div>div:first-child>div:first-child{font-size:40px !important;font-weight:700 !important;line-height:1.05 !important;display:block !important}
+#stage#stage .sy-score-card>div>div:last-child{color:#D9EEF2 !important;font-size:12px !important;line-height:1.6 !important}
+/* زرار «بتصطاد منين؟» ياخد مكانه في التتابع الطبيعي */
+#stage#stage section>div>a{position:relative !important;top:auto !important;bottom:auto !important;transform:none !important;margin-top:12px !important;margin-bottom:12px !important}
+/* العناوين والأزرار فوق ظل الكروت */
+#stage>section>div:first-child>div[data-sy-title]{position:relative !important;z-index:5 !important;text-shadow:0 2px 8px rgba(0,0,0,.75) !important}
+#stage>section>div:first-child>a,#stage>section>div:first-child>button{position:relative !important;z-index:5 !important}
+#stage#stage section>div>a{margin-top:26px !important;margin-bottom:14px !important}
+#stage#stage section>div>div[style*="⚠"]{margin-bottom:2px !important}
+/* الموج: مفيش شريط طالع بره الكارت */
+#stage#stage .sy-wave-wrap{overflow:hidden !important;contain:paint !important;isolation:isolate !important}
+#stage#stage .sy-wave-wrap canvas{border-radius:24px !important;display:block !important}
+/* مفيش شق أفقي: الخلفية والسكريم أطول من الشاشة */
+/* سطور النص المكشوفة تبان فوق ظل الكروت */
+#stage#stage section>div>div{position:relative}
+/* الخلفية: صورة واحدة ثابتة بتغطي الشاشة، والسكريم بنفس ارتفاعها */
+#stage#stage section>div>.sy-scrim{height:100vh !important;height:100dvh !important}
+#stage#stage section>div>img[style*="position: fixed"]{height:100vh !important;height:100dvh !important}
+</style>
+<script id="sy-v40-js">/* صيّاد — v40: موجة حقيقية، عدّاد، خلفية بالوقت، احتفال بالصيدة، حركة هادية */
+(function () {
+  'use strict';
+  var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function ls(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function waveHeight() {
+    var d = ls('sayyad_live_data_v1') || {};
+    var m = (d.marine || {}).current || {};
+    var v = +m.wave_height;
+    return isFinite(v) ? v : 0.5;
+  }
+  function windSpeed() {
+    var d = ls('sayyad_live_data_v1') || {};
+    var c = (d.forecast || {}).current || {};
+    var v = +c.wind_speed_10m;
+    return isFinite(v) ? v : 10;
+  }
+
+  /* ---------- 1) موجة على الرئيسية ---------- */
+  function wave() {
+    ['s-Home', 's-HomeEN'].forEach(function (id) {
+      var sec = document.getElementById(id); if (!sec) return;
+      var d = sec.firstElementChild; if (!d) return;
+      var en = /EN$/.test(id);
+      var w = d.querySelector('.sy-wave-wrap');
+      if (!w) {
+        w = document.createElement('div');
+        w.className = 'sy-wave-wrap';
+        w.innerHTML = '<span class="sy-wave-lbl"></span><canvas></canvas>';
+        var anchor = null;
+        Array.prototype.forEach.call(d.children, function (k) {
+          if (!anchor && k.textContent && k.textContent.indexOf(en ? 'WhatsApp' : 'واتساب') > -1) anchor = k;
+        });
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(w, anchor);
+        else d.insertBefore(w, d.children[1] || null);
+      }
+      Array.prototype.forEach.call(d.children, function (k) {
+        if (k.tagName === 'DIV' && k.className !== 'sy-wave-wrap' && k.className !== 'sy-score-card' &&
+            /background-image/i.test(k.getAttribute('style') || '') && !(k.textContent || '').trim()) {
+          k.style.setProperty('display', 'none', 'important');
+        }
+      });
+      var lbl = w.querySelector('.sy-wave-lbl');
+      var h = waveHeight();
+      if (lbl) lbl.textContent = (en ? 'Sea today · waves ' : 'البحر النهاردة · الموج ') + h.toFixed(1) + (en ? ' m' : ' م');
+      var cv = w.querySelector('canvas');
+      if (!cv || cv.__sy) return;
+      cv.__sy = 1;
+      var ctx = cv.getContext('2d'), t = 0;
+      function size() {
+        var r = w.getBoundingClientRect();
+        cv.width = Math.max(1, Math.round(r.width * 2));
+        cv.height = Math.max(1, Math.round(r.height * 2));
+      }
+      size();
+      addEventListener('resize', size);
+      function fit() {
+        var r = w.getBoundingClientRect();
+        var need = Math.max(1, Math.round(r.width * 2));
+        if (need > 1 && Math.abs(cv.width - need) > 2) { cv.width = need; cv.height = Math.max(1, Math.round(r.height * 2)); }
+      }
+      fit();
+      setInterval(fit, 700);
+      var amp = Math.min(26, 5 + h * 12);
+      var speed = Math.min(0.05, 0.014 + windSpeed() / 900);
+      function draw() {
+        fit();
+        var W = cv.width, H = cv.height;
+        ctx.clearRect(0, 0, W, H);
+        for (var layer = 0; layer < 2; layer++) {
+          ctx.beginPath();
+          var base = H * (0.58 + layer * 0.12);
+          ctx.moveTo(0, H);
+          for (var x = 0; x <= W; x += 6) {
+            var y = base + Math.sin((x / (W / 2.6)) + t + layer * 1.6) * (amp * (layer ? 0.6 : 1)) * 2;
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(W, H);
+          ctx.closePath();
+          ctx.fillStyle = layer ? 'rgba(127,240,227,.22)' : 'rgba(127,240,227,.38)';
+          ctx.fill();
+        }
+        t += speed;
+        if (!RM) requestAnimationFrame(draw);
+      }
+      draw();
+      if (RM) { /* صورة ثابتة */ }
+    });
+  }
+
+  /* ---------- 2) عدّاد النسبة ---------- */
+  function gauge() {
+    ['s-Home', 's-HomeEN'].forEach(function (id) {
+      var sec = document.getElementById(id); if (!sec) return;
+      var lab = null;
+      Array.prototype.forEach.call(sec.querySelectorAll('div'), function (d) {
+        if (!lab && d.children.length === 0 && /تقييم اليوم|Day score/.test(d.textContent || '')) lab = d;
+      });
+      if (!lab || !lab.previousElementSibling) return;
+      var el = lab.previousElementSibling;
+      var raw = (el.textContent || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); });
+      var target = parseInt(raw, 10);
+      if (!isFinite(target)) return;
+      var col = target >= 70 ? '#7FF0E3' : (target >= 45 ? '#FFD27A' : '#FF9E80');
+      el.style.setProperty('color', col, 'important');
+      el.style.setProperty('transition', 'color .4s ease');
+      if (RM || el.__syDone === target) return;
+      el.__syDone = target;
+      var en = /EN$/.test(id), start = 0, t0 = performance.now();
+      function step(now) {
+        var p = Math.min(1, (now - t0) / 700);
+        var v = Math.round(start + (target - start) * (1 - Math.pow(1 - p, 3)));
+        el.textContent = en ? String(v) : String(v).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; });
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* ---------- 3) خلفية حسب الوقت + القمر ---------- */
+  function tint() {
+    var hh = new Date().getHours() + new Date().getMinutes() / 60;
+    var g;
+    if (hh < 5.5 || hh >= 19.5) g = 'linear-gradient(180deg,rgba(2,10,26,.72),rgba(4,18,36,.42) 45%,rgba(2,10,26,.68))';
+    else if (hh < 7.5) g = 'linear-gradient(180deg,rgba(255,150,90,.28),rgba(30,40,70,.28) 55%,rgba(4,18,36,.5))';
+    else if (hh < 16.5) g = 'linear-gradient(180deg,rgba(3,22,40,.22),rgba(3,22,40,.1) 55%,rgba(3,22,40,.3))';
+    else if (hh < 19.5) g = 'linear-gradient(180deg,rgba(255,120,70,.3),rgba(60,30,60,.3) 55%,rgba(4,18,36,.55))';
+    else g = 'linear-gradient(180deg,rgba(2,10,26,.7),rgba(4,18,36,.4) 50%,rgba(2,10,26,.7))';
+    var secs = document.querySelectorAll('#stage section');
+    for (var i = 0; i < secs.length; i++) {
+      var sc = secs[i].querySelector(':scope > div > .sy-scrim');
+      if (sc) sc.style.background = g;
+    }
+    /* القمر في الليل */
+    if (hh >= 19.5 || hh < 5.5) {
+      var home = document.getElementById('s-Home');
+      if (home && !home.querySelector('.sy-moon')) {
+        var ph = moonPhase();
+        var m = document.createElement('div');
+        m.className = 'sy-moon';
+        m.style.cssText = 'position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:6;pointer-events:none;font:600 11px Alexandria,sans-serif;color:#DCE8F5;text-align:center;text-shadow:0 2px 8px rgba(0,0,0,.85)';
+        m.textContent = ph.icon + ' ' + ph.name;
+        var hdr = home.querySelector(':scope > div > div');
+        if (hdr) { hdr.style.position = 'relative'; hdr.appendChild(m); }
+      }
+    }
+  }
+  function moonPhase() {
+    var now = new Date();
+    var syn = 29.530588853;
+    var ref = Date.UTC(2000, 0, 6, 18, 14);
+    var days = (now.getTime() - ref) / 86400000;
+    var age = ((days % syn) + syn) % syn;
+    var f = age / syn;
+    var names = ['محاق', 'هلال أول', 'تربيع أول', 'أحدب متزايد', 'بدر', 'أحدب متناقص', 'تربيع أخير', 'هلال آخر'];
+    var icons = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+    var idx = Math.round(f * 8) % 8;
+    return { icon: icons[idx], name: names[idx] };
+  }
+
+  /* ---------- 4) احتفال + شارات الصيد ---------- */
+  function celebrate() {
+    if (RM) return;
+    var box = document.createElement('div');
+    box.className = 'sy-celebrate';
+    var cols = ['#7FF0E3', '#FFD27A', '#FF9E80', '#BFE9FF'];
+    for (var i = 0; i < 18; i++) {
+      var d = document.createElement('i');
+      d.style.left = (30 + Math.random() * 40) + '%';
+      d.style.top = (38 + Math.random() * 10) + '%';
+      d.style.background = cols[i % cols.length];
+      d.style.setProperty('--dx', (Math.random() * 180 - 90) + 'px');
+      d.style.setProperty('--dy', (-60 - Math.random() * 120) + 'px');
+      d.style.animationDelay = (Math.random() * 0.15) + 's';
+      box.appendChild(d);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 1200);
+  }
+  function badges() {
+    ['s-Log', 's-LogEN'].forEach(function (id) {
+      var sec = document.getElementById(id); if (!sec) return;
+      var en = /EN$/.test(id);
+      var list = ls('sayyad_catches_v') || [];
+      var host = sec.querySelector('.sy3-log'); if (!host) return;
+      var old = sec.querySelector('.sy-badges'); if (old) old.remove();
+      if (!list.length) return;
+      var box = document.createElement('div');
+      box.className = 'sy-badges';
+      box.style.cssText = 'margin:4px 0 6px';
+      var out = [];
+      if (list.length >= 1) out.push(en ? 'First catch 🎣' : 'أول صيدة 🎣');
+      var byFish = {};
+      list.forEach(function (c) { var f = (c.fish || '').trim(); if (f) byFish[f] = (byFish[f] || 0) + 1; });
+      Object.keys(byFish).forEach(function (f) {
+        if (byFish[f] >= 2) out.push(en ? ('×' + byFish[f] + ' ' + f) : ('×' + byFish[f] + ' ' + f));
+      });
+      var maxW = 0, maxFish = '';
+      list.forEach(function (c) { if (+c.w > maxW) { maxW = +c.w; maxFish = c.fish || ''; } });
+      if (maxW > 0) out.push((en ? 'Heaviest: ' : 'أكبر وزن: ') + maxW + (en ? ' kg' : ' كجم') + (maxFish ? ' · ' + maxFish : ''));
+      if (list.length >= 5) out.push(en ? '5 catches' : '٥ صيدات');
+      out.slice(0, 4).forEach(function (t) {
+        var s = document.createElement('span');
+        s.className = 'sy-badge';
+        s.textContent = t;
+        box.appendChild(s);
+      });
+      host.parentNode.insertBefore(box, host.nextSibling);
+    });
+  }
+  var prevSave = null;
+  function watchSave() {
+    var list = ls('sayyad_catches_v') || [];
+    var n = list.length;
+    if (prevSave === null) { prevSave = n; return; }
+    if (n > prevSave) { celebrate(); badges(); }
+    prevSave = n;
+  }
+
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.classList) return;
+    if (t.classList.contains('sy3-ok')) {
+      setTimeout(function () { try { badges(); celebrate(); } catch (e) {} }, 260);
+      setTimeout(function () { try { badges(); } catch (e) {} }, 900);
+    }
+  }, true);
+
+
+  /* الرئيسية: نخلي كارت الدرجة يبان ونشيل الصور اللي كانت متغطية عليه */
+  function heroScore() {
+    ['s-Home', 's-HomeEN'].forEach(function (id) {
+      var sec = document.getElementById(id); if (!sec) return;
+      var lab = null;
+      Array.prototype.forEach.call(sec.querySelectorAll('div'), function (d) {
+        if (!lab && d.children.length === 0 && /تقييم اليوم|Day score/.test(d.textContent || '')) lab = d;
+      });
+      if (!lab) return;
+      var e = lab;
+      for (var i = 0; i < 8 && e && e !== sec; i++) {
+        if (e.style && e.style.display === 'none') e.style.removeProperty('display');
+        e = e.parentElement;
+      }
+      var box = lab.parentElement ? lab.parentElement.parentElement : null;
+      if (box) {
+        Array.prototype.forEach.call(box.querySelectorAll('div'), function (k) {
+          var st = k.getAttribute('style') || '';
+          if (k.children.length === 0 && !(k.textContent || '').trim() && /position:\s*absolute|background-image/i.test(st)) {
+            k.style.setProperty('display', 'none', 'important');
+          }
+        });
+      }
+    });
+  }
+
+
+  /* كارت الدرجة: يبقى كارت مستقل تحت العنوان مباشرة */
+  function scoreCard() {
+    ['s-Home', 's-HomeEN'].forEach(function (id) {
+      var sec = document.getElementById(id); if (!sec) return;
+      var d = sec.firstElementChild; if (!d) return;
+      var en = /EN$/.test(id);
+      var lab = null;
+      Array.prototype.forEach.call(sec.querySelectorAll('div'), function (x) {
+        if (!lab && x.children.length === 0 && /تقييم اليوم|Day score/.test(x.textContent || '')) lab = x;
+      });
+      if (!lab || !lab.previousElementSibling) return;
+      var val = lab.previousElementSibling;
+      var card = d.querySelector('.sy-score-card');
+      if (!card) {
+        card = document.createElement('div');
+        card.className = 'sy-score-card';
+        var wave = d.querySelector('.sy-wave-wrap');
+        if (wave && wave.parentNode) wave.parentNode.insertBefore(card, wave);
+        else d.insertBefore(card, d.children[2] || null);
+      }
+      if (card.getAttribute('data-v40') !== '1' || val.parentElement !== card) {
+        card.setAttribute('data-v40', '1');
+        card.innerHTML = '';
+        var wrap = document.createElement('div');
+        wrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%';
+        var right = document.createElement('div');
+        right.style.cssText = 'text-align:center;flex:none';
+        right.appendChild(val);
+        var left = document.createElement('div');
+        left.style.cssText = 'flex:1;min-width:0';
+        left.appendChild(lab);
+        wrap.appendChild(right);
+        wrap.appendChild(left);
+        card.appendChild(wrap);
+      }
+    });
+  }
+
+
+  /* 1) أي كارت فيه كلام ياخد ارتفاع محتواه، وزرار الرجوع يمشي بعد كل حاجة */
+  function flowFix() {
+    var secs = document.querySelectorAll('#stage section:not([hidden])');
+    for (var i = 0; i < secs.length; i++) {
+      var sec = secs[i];
+      var d = sec.firstElementChild; if (!d) continue;
+      var inner = d.querySelectorAll('div');
+      for (var j = 0; j < inner.length; j++) {
+        var k = inner[j];
+        if ((k.textContent || '').trim()) {
+          k.style.setProperty('height', 'auto', 'important');
+          k.style.setProperty('max-height', 'none', 'important');
+          k.style.setProperty('overflow', 'visible', 'important');
+        }
+      }
+      /* زرار/لينك رجوع: آخر عنصر في التتابع */
+      var back = null;
+      Array.prototype.forEach.call(d.children, function (x) {
+        if (!back && (x.tagName === 'A' || x.tagName === 'BUTTON') && /رجوع|Back to/i.test(x.textContent || '')) back = x;
+      });
+      if (back && back.nextElementSibling && back.nextElementSibling.tagName === 'DIV' &&
+          !(back.nextElementSibling.querySelector('a,button'))) {
+        d.appendChild(back);
+      }
+      /* سطر ملاحظة صغير: يبقى واضح على الصورة */
+      Array.prototype.forEach.call(d.children, function (x) {
+        if (x.tagName === 'DIV' && x.children.length === 0 && (x.textContent || '').trim().length > 12) {
+          var r0 = x.getBoundingClientRect();
+          if (r0.height > 0 && r0.height < 60) {
+            x.style.setProperty('position', 'relative');
+            x.style.setProperty('z-index', '6');
+            x.style.setProperty('padding', '8px 12px');
+            x.style.setProperty('border-radius', '16px');
+            x.style.setProperty('background', 'rgba(4,18,34,.72)');
+          }
+        }
+      });
+      /* صور خلفية جوّه المحتوى مش لازم تاخد مساحة */
+      Array.prototype.forEach.call(d.children, function (x) {
+        if (x.tagName === 'DIV' && !(x.textContent || '').trim() && x.querySelector('img[data-img]') && !x.querySelector('a,button')) {
+          x.style.setProperty('display', 'none', 'important');
+        }
+      });
+    }
+  }
+
+  function tick() { try { heroScore(); scoreCard(); wave(); flowFix(); gauge(); tint(); badges(); watchSave(); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  [300, 900, 1800, 3200, 6000, 9000].forEach(function (t) { setTimeout(tick, t); });
+  var prev = window.show;
+  if (typeof prev === 'function' && !prev.__v40) {
+    var w = function () { var r = prev.apply(this, arguments); setTimeout(tick, 80); setTimeout(tick, 600); return r; };
+    w.__v40 = 1; window.show = w;
+  }
 })();
 </script>
 </body></html>
