@@ -6417,11 +6417,16 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
 #stage{height:100vh !important;height:100dvh !important}
 #stage{display:block !important}
 #stage>section{height:100% !important;min-height:100% !important;max-height:100% !important;overflow:hidden !important}
+#stage>section>div:first-child{height:100% !important;max-height:100% !important;overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch !important;overscroll-behavior:contain !important}
+#stage>section>div:first-child>img[style*="position:absolute"],
+#stage>section>div:first-child>div[style*="position:absolute"][style*="inset:0"]{position:fixed !important;left:0 !important;top:0 !important;width:100% !important;height:100% !important}
+#stage>section>div:first-child>*{flex-shrink:0 !important}
+#stage>section>div:first-child>nav{position:sticky !important;bottom:0 !important;z-index:60 !important;margin-top:auto !important;flex-shrink:0 !important}
 #stage #demo{margin:0 !important;padding-bottom:calc(4px + env(safe-area-inset-bottom,0px)) !important}
 #stage>section>div:first-child{height:100% !important;max-height:100% !important}
 #stage>section>div:first-child{padding-top:max(30px,calc(18px + env(safe-area-inset-top,0px))) !important;padding-bottom:max(12px,env(safe-area-inset-bottom,0px)) !important}
 /* shops: the column scrolls as one page instead of a squeezed inner list */
-#shopsMountAR,#shopsMountEN{overflow-y:auto !important;-webkit-overflow-scrolling:touch !important;flex:1 1 auto !important;min-height:0 !important;overscroll-behavior:contain}
+#shopsMountAR,#shopsMountEN{overflow:visible !important;flex:none !important;min-height:0 !important}
 #shopsMountAR .sy-shops-list,#shopsMountEN .sy-shops-list{overflow:visible !important;flex:none !important;min-height:0 !important}
 #shopsMountAR .sy-map,#shopsMountEN .sy-map{width:100% !important;max-width:100% !important;box-sizing:border-box !important;height:160px !important}
 #shopsMountAR .sy-map img,#shopsMountEN .sy-map img{max-width:none !important}
@@ -6542,6 +6547,24 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
         vis = document.querySelector('#stage section:not([hidden])');
       }
       if (!vis) return;
+      var d0 = null, kids = vis.children, ki;
+      for (ki = 0; ki < kids.length; ki++) { if (kids[ki].tagName === 'DIV') { d0 = kids[ki]; break; } }
+      if (d0) {
+        var cs = getComputedStyle(d0);
+        if (cs.overflowY !== 'auto' && cs.overflowY !== 'scroll') {
+          var st = d0.getAttribute('style') || '';
+          if (/overflow/i.test(st)) {
+            d0.setAttribute('style', st.replace(/overflow[^;]*;?/gi, ''));
+          }
+          d0.style.setProperty('overflow-y', 'auto', 'important');
+          d0.style.setProperty('overflow-x', 'hidden', 'important');
+          d0.style.setProperty('-webkit-overflow-scrolling', 'touch', 'important');
+        }
+        if (d0.getBoundingClientRect().height > vh + 2) {
+          d0.style.setProperty('height', vh + 'px', 'important');
+          d0.style.setProperty('max-height', vh + 'px', 'important');
+        }
+      }
       var r = vis.getBoundingClientRect();
       if (r.height < 200 || r.width < 100) {
         vis.style.setProperty('height', vh + 'px', 'important');
@@ -6555,6 +6578,26 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
     } catch (e) {}
   }
   [200, 900, 2000, 3500].forEach(function (t) { setTimeout(fix, t); });
+  try {
+    var mo = new MutationObserver(function () { fix(); });
+    var watched = null;
+    var watch = function () {
+      var v = document.querySelector('#stage section:not([hidden])');
+      if (v && v !== watched) {
+        watched = v;
+        mo.disconnect();
+        mo.observe(v, { attributes: true, attributeFilter: ['style'], subtree: true, childList: true });
+      }
+    };
+    setInterval(function () { watch(); fix(); }, 500);
+    watch();
+  } catch (e) { setInterval(fix, 500); }
+  var prevShow = window.show;
+  if (typeof prevShow === 'function' && !prevShow.__syGuard) {
+    var w = function (n) { var r = prevShow.apply(this, arguments); setTimeout(fix, 0); setTimeout(fix, 120); return r; };
+    w.__syGuard = true;
+    window.show = w;
+  }
   window.addEventListener('resize', function () { setTimeout(fix, 200); });
   window.addEventListener('orientationchange', function () { setTimeout(fix, 400); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(fix, 300); });
