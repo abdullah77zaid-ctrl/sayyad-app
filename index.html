@@ -855,18 +855,27 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
       scoreLabel.previousElementSibling.textContent = r.score !== null ? (en ? String(r.score) : arDigits(r.score)) : '--';
       try {
         var card = scoreLabel.parentElement;
-        var why = card ? card.querySelector('.sy-score-why') : null;
+        var sec0 = scoreLabel.closest('section');
+        var cont0 = sec0 ? sec0.querySelector(':scope > div') : null;
+        var why = cont0 ? cont0.querySelector('.sy-score-why') : null;
+        if (!why && cont0) { var extra = cont0.querySelectorAll('.sy-score-why'); for (var zi = 1; zi < extra.length; zi++) extra[zi].remove(); }
         if (!why) { why = document.createElement('div'); why.className = 'sy-score-why'; }
-        if (card && why.parentElement !== card) card.appendChild(why);
+        why.style.cssText = 'position:relative;margin:10px 0 4px;padding:12px 14px;border-radius:18px;background:rgba(16,34,52,.72);border:1px solid rgba(255,255,255,.16)';
+        var secEl = scoreLabel.closest('section');
+        var cont = secEl ? secEl.querySelector(':scope > div') : null;
+        if (cont && why.parentElement !== cont) {
+          var navEl = cont.querySelector('nav');
+          cont.insertBefore(why, navEl || null);
+        }
         if (why && r.breakdown && r.breakdown.length) {
           var hh = '<div style="font:600 11.5px Alexandria,sans-serif;color:#FFD27A;margin-top:10px">' + (en ? 'Why this score?' : 'ليه الدرجة دي؟') + '</div>';
           why.innerHTML = hh + r.breakdown.map(function (b) {
             var p = (b.pts == null ? 0 : b.pts);
             var sign = p > 0 ? '+' : (p < 0 ? '-' : '');
             var col = p > 0 ? '#7FD8A8' : (p < 0 ? '#FF9E80' : '#93A4B8');
-            return '<div style="display:flex;gap:8px;align-items:flex-start;font:300 12px/1.7 Alexandria,sans-serif;color:#E8EEF5;margin-top:5px">' +
-              '<span style="flex:none;color:' + col + ';font-weight:700;min-width:36px">' + (sign + Math.abs(p)) + '</span>' +
-              '<span style="flex:1">' + (en ? (b.en || b.ar) : (b.ar || b.en)) + '</span></div>';
+            return '<div style="margin-top:7px">' +
+              '<span style="display:inline-block;color:' + col + ';font:700 12px Alexandria,sans-serif">' + (sign + Math.abs(p)) + '</span>' +
+              '<span style="display:block;font:300 12px/1.6 Alexandria,sans-serif;color:#E8EEF5;margin-top:1px">' + (en ? (b.en || b.ar) : (b.ar || b.en)) + '</span></div>';
           }).join('');
         }
       } catch (e) {}
@@ -3341,8 +3350,8 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
     if (state.bar) wrap.appendChild(state.bar);
 
     if (!folder.open) {
-      folderCard(wrap, '🎵', en ? 'Songs' : 'أغاني', (en ? RADIO.length + ' live stations' : RADIO.length + ' محطة بث مباشر'), function () { folder.open = 'songs'; render(); });
-      folderCard(wrap, '📖', en ? 'Quran' : 'قرآن', (en ? QURAN_RADIO.length + ' Quran stations and reciters' : QURAN_RADIO.length + ' إذاعة وقرّاء'), function () { folder.open = 'quran'; render(); });
+      folderCard(wrap, '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D9B65A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>', en ? 'Songs' : 'أغاني', (en ? RADIO.length + ' live stations' : RADIO.length + ' محطة بث مباشر'), function () { folder.open = 'songs'; render(); });
+      folderCard(wrap, '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D9B65A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5V21"/></svg>', en ? 'Quran' : 'قرآن', (en ? QURAN_RADIO.length + ' Quran stations and reciters' : QURAN_RADIO.length + ' إذاعة وقرّاء'), function () { folder.open = 'quran'; render(); });
       note(wrap, en ? 'Two separate folders. Nothing plays by itself, and starting one stops the other.'
                     : 'مجلدين منفصلين. مفيش تشغيل تلقائي، وأول ما تشغّل حاجة في مجلد بتوقف اللي في التاني.');
       return;
@@ -6815,6 +6824,65 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
     window.show = w;
   }
   window.SayyadFinal = run;
+})();
+
+</script><script id="sy-pro-js">
+/* صيّاد — محترف: كل مواعيد اليوم + تفاصيل حقيقية (هبات، رطوبة، شروق/غروب) */
+(function () {
+  'use strict';
+  function data() { try { return JSON.parse(localStorage.getItem('sayyad_live_data_v1') || '{}') || {}; } catch (e) { return {}; } }
+  function ok(x) { return typeof x === 'number' && isFinite(x); }
+  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.charAt(+d); }); }
+  function t24(iso, en) {
+    var d = new Date(iso), s = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return en ? s : ar(s);
+  }
+  function card(sec, id, title, rows) {
+    var old = sec.querySelector('#' + id);
+    if (old) old.remove();
+    var box = document.createElement('div');
+    box.id = id;
+    box.style.cssText = 'position:relative;margin:10px 0 4px;padding:12px 14px;border-radius:18px;background:rgba(16,34,52,.72);border:1px solid rgba(255,255,255,.16);color:#E8EEF5;font-family:Alexandria,sans-serif';
+    box.innerHTML = '<div style="font:600 12.5px Alexandria,sans-serif;color:#FFD27A;margin-bottom:6px">' + title + '</div>' +
+      rows.map(function (r) {
+        return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)">' +
+          '<span style="font:300 12px Alexandria,sans-serif;color:#CFE6EE">' + r[0] + '</span>' +
+          '<span style="font:600 12.5px Alexandria,sans-serif;color:#fff;text-align:left">' + r[1] + '</span></div>';
+      }).join('');
+    var host = sec.querySelector(':scope > div') || sec;
+    var nav = host.querySelector('nav');
+    if (nav) host.insertBefore(box, nav); else host.appendChild(box);
+  }
+  function build() {
+    ['s-HomePro', 's-HomeProEN'].forEach(function (id) {
+      var sec = document.getElementById(id);
+      if (!sec) return;
+      var en = /EN$/.test(id);
+      var d = data(), f = d.forecast || {}, m = d.marine || {}, c = f.current || {}, daily = f.daily || {};
+      /* شيل سطر «أمثلة للعرض» */
+      Array.prototype.forEach.call(sec.querySelectorAll('div'), function (n) {
+        if (n.children.length === 0 && /أمثلة للعرض|sample values|examples/i.test(n.textContent || '')) n.remove();
+      });
+      var rows = [];
+      if (ok(c.wind_gusts_10m)) rows.push([en ? 'Gusts' : 'هبات الريح', (en ? c.wind_gusts_10m : ar(Math.round(c.wind_gusts_10m))) + (en ? ' km/h' : ' كم/س')]);
+      if (ok(c.relative_humidity_2m)) rows.push([en ? 'Humidity' : 'الرطوبة', (en ? c.relative_humidity_2m : ar(Math.round(c.relative_humidity_2m))) + '%']);
+      if (ok(c.wind_direction_10m)) rows.push([en ? 'Wind direction' : 'اتجاه الريح', (en ? c.wind_direction_10m : ar(Math.round(c.wind_direction_10m))) + '°']);
+      if (daily.sunrise && daily.sunrise[0]) rows.push([en ? 'Sunrise' : 'الشروق', t24(daily.sunrise[0], en)]);
+      if (daily.sunset && daily.sunset[0]) rows.push([en ? 'Sunset' : 'الغروب', t24(daily.sunset[0], en)]);
+      if (ok(m.hourly && m.hourly.wave_period && m.hourly.wave_period[0])) rows.push([en ? 'Wave period' : 'مدة الموج', (en ? m.hourly.wave_period[0] : ar(Math.round(m.hourly.wave_period[0]))) + (en ? ' s' : ' ث')]);
+      if (rows.length) card(sec, 'sy-pro-details', en ? 'More live numbers' : 'أرقام حقيقية كمان', rows);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+  else build();
+  [300, 1200, 3000, 6000].forEach(function (t) { setTimeout(build, t); });
+  var prev = window.show;
+  if (typeof prev === 'function' && !prev.__syPro) {
+    var w = function (n) { var r = prev.apply(this, arguments); setTimeout(build, 60); setTimeout(build, 700); return r; };
+    w.__syPro = true;
+    window.show = w;
+  }
+  window.SayyadPro = build;
 })();
 
 </script></body></html>
