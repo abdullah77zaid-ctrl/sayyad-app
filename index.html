@@ -6437,6 +6437,8 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
 
 /* language toggle: below the iOS status bar, next to the back button */
 #lang{position:fixed !important;left:12px !important;right:auto !important;top:calc(env(safe-area-inset-top,0px) + 104px) !important;margin:0 !important;width:40px !important;height:40px !important;border-radius:999px !important;font:600 13px Alexandria,sans-serif !important;background:rgba(4,22,38,.9) !important;border:1px solid rgba(255,255,255,.45) !important;color:#fff !important;z-index:181 !important;display:flex !important;align-items:center !important;justify-content:center !important;box-shadow:0 6px 16px rgba(0,0,0,.45) !important}
+/* «محلات العدة» كانت مخفية في المزيد — بنظهرها */
+#s-More a[href="#Shops"],#s-MoreEN a[href="#ShopsEN"],#s-More a[href="#ShopsEN"],#s-MoreEN a[href="#Shops"]{display:flex !important;flex-direction:column !important}
 </style><script id="sy-fluid-js">
 (function () {
   'use strict';

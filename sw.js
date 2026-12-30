@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sayyad-pwa-v23-scroll';
+const CACHE_NAME = 'sayyad-pwa-v24-shops';
 const APP_ASSETS = [
   './',
   './index.html',
