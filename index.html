@@ -6481,15 +6481,7 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
         ck[cj].style.setProperty('bottom', '16px', 'important');
       }
     }
-    // keep the home "where do you fish" button clear of the fixed bottom bar
-    var ab = st.querySelectorAll('a, button');
-    for (var z = 0; z < ab.length; z++) {
-      var tx = (ab[z].textContent || '').trim();
-      if (tx.indexOf('\u0628\u062a\u0635\u0637\u0627\u062f') === 0) {
-        ab[z].style.setProperty('position', 'relative', 'important');
-        ab[z].style.setProperty('bottom', '104px', 'important');
-      }
-    }
+    // (v37) the button no longer needs lifting: the scroll area now ends above the nav
   }
   addEventListener('resize', function () { fitFull(); setTimeout(fitFull, 60); setTimeout(fitFull, 250); });
   addEventListener('orientationchange', function () { setTimeout(fitFull, 300); });
@@ -6539,8 +6531,8 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
 #stage{height:100vh !important;height:100dvh !important}
 #stage{display:block !important}
 #stage>section{height:100% !important;min-height:100% !important;max-height:100% !important;overflow:hidden !important}
-#stage>section>div:first-child{height:100% !important;max-height:100% !important;overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch !important;overscroll-behavior:contain !important}
-#stage>section>div:first-child>img[style*="position:absolute"]{position:absolute !important;left:0 !important;top:0 !important;width:100% !important;height:100vh !important;-webkit-mask-image:linear-gradient(to bottom,#000 62%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to bottom,#000 62%,rgba(0,0,0,0) 100%)}
+#stage>section>div:first-child{height:100% !important;max-height:100% !important;overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch !important;overscroll-behavior:contain !important;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px)) !important;box-sizing:border-box !important}
+
 #stage>section>div:first-child>div[style*="position:absolute"][style*="inset:0"]{position:absolute !important;left:0 !important;top:0 !important;width:100% !important;height:100vh !important}
 #stage>section>div:first-child>*{flex-shrink:0 !important}
 #stage>section>div:first-child>nav{position:sticky !important;bottom:0 !important;z-index:60 !important;margin-top:auto !important;flex-shrink:0 !important}
@@ -6564,7 +6556,6 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
 /* «هاوي ولا برو» اتشال من المزيد (الشاشة نفسها موجودة) */
 #s-More a[href="#Plans"],#s-MoreEN a[href="#PlansEN"],#s-More a[href="#PlansEN"],#s-MoreEN a[href="#Plans"]{display:none !important}
 /* أزرار الرجوع واللغة تخفى لما تنزل في الصفحة — عشان متغطيش المحتوى */
-body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-events:none !important}
 #sy-back,#lang{transition:opacity .18s ease}
 </style><script id="sy-fluid-js">
 (function () {
@@ -6741,9 +6732,7 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
       var lastTop = 0;
       d.addEventListener('scroll', function () {
         var t = d.scrollTop;
-        if (t <= 40) document.body.classList.remove('sy-scrolled');
-        else if (t > lastTop + 2) document.body.classList.add('sy-scrolled');
-        else if (t < lastTop - 2) document.body.classList.remove('sy-scrolled');
+        document.body.classList.remove('sy-scrolled');
         lastTop = t;
       }, { passive: true });
     } catch (e) {}
@@ -6900,7 +6889,18 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
 
   function pad2(n) { return ('0' + n).slice(-2); }
   function hourLabel(h) { return pad2(h) + ':00'; }
-  function windows() {
+  function headlineScore(en) {
+    var sec = document.getElementById(en ? 's-HomeEN' : 's-Home'); if (!sec) return null;
+    var lab = null;
+    Array.prototype.forEach.call(sec.querySelectorAll('div'), function (d) {
+      if (!lab && d.children.length === 0 && /تقييم اليوم|Day score/.test(d.textContent || '')) lab = d;
+    });
+    if (!lab || !lab.previousElementSibling) return null;
+    var t = (lab.previousElementSibling.textContent || '').replace(/[\u0660-\u0669]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); });
+    var n = parseInt(t, 10);
+    return isFinite(n) ? n : null;
+  }
+  function windows(en) {
     var d = data(), f = d.forecast || {}, m = d.marine || {};
     var fh = f.hourly || {}, mh = m.hourly || {}, daily = f.daily || {};
     if (!fh.time || !fh.time.length) return null;
@@ -6911,8 +6911,8 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
     var riseMin = rise ? rise.getHours() * 60 + rise.getMinutes() : null;
     var setMin = set ? set.getHours() * 60 + set.getMinutes() : null;
     var sea = (mh.sea_level_height_msl || []);
-    var seaAt = {};
-    if (mh.time) for (var i = 0; i < mh.time.length; i++) seaAt[mh.time[i]] = sea[i];
+    var seaIdx = {}, waveByIso = {};
+    if (mh.time) for (var i2 = 0; i2 < mh.time.length; i2++) { seaIdx[mh.time[i2]] = i2; waveByIso[mh.time[i2]] = mh.wave_height ? mh.wave_height[i2] : null; }
     var press = fh.surface_pressure || [];
     var nowH = new Date().getHours();
     var out = [];
@@ -6920,12 +6920,12 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
       var iso = fh.time[k];
       if (String(iso).indexOf(key) !== 0) continue;
       var dt = new Date(iso), h = dt.getHours(), minOfDay = h * 60;
-      var sc = localScore(fh.wind_speed_10m ? fh.wind_speed_10m[k] : null, seaAt[iso] === undefined ? null : (mh.wave_height ? mh.wave_height[k] : null), minOfDay, riseMin, setMin, fh.weather_code ? fh.weather_code[k] : null);
+      var waveV = waveByIso[iso] === undefined ? null : waveByIso[iso];
+      var sc = localScore(fh.wind_speed_10m ? fh.wind_speed_10m[k] : null, waveV, minOfDay, riseMin, setMin, fh.weather_code ? fh.weather_code[k] : null);
       /* المد: نفس منطق التطبيق (فرق ساعتين، عتبة 0.03) */
-      var s0 = seaAt[iso], s2 = mh.time ? seaAt[mh.time[k + 2]] : null;
-      var tdPts = 0;
-      if (typeof s0 === 'number' && typeof s2 === 'number') {
-        var dd = s2 - s0;
+      var si = seaIdx[iso], tdPts = 0;
+      if (si !== undefined && typeof sea[si] === 'number' && typeof sea[si + 2] === 'number') {
+        var dd = sea[si + 2] - sea[si];
         tdPts = dd > 0.03 ? 8 : (dd < -0.03 ? 4 : 0);
       }
       /* الضغط: نفس عتبات التطبيق (فرق 3 ساعات) */
@@ -6936,15 +6936,20 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
         prPts = pd <= -2 ? -5 : (pd <= -0.8 ? 3 : 10);
       }
       sc = Math.max(0, Math.min(100, Math.round(sc + tdPts + prPts)));
-      out.push({ h: h, sc: sc, past: h < nowH });
+      out.push({ h: h, sc: sc, past: h < nowH, now: h === nowH });
     }
     if (!out.length) return null;
     var groups = [], cur = null;
     out.forEach(function (x) {
       if (cur && x.h === cur.end + 1 && x.sc === cur.sc) { cur.end = x.h; return; }
-      cur = { start: x.h, end: x.h, sc: x.sc, past: x.past && x.h < nowH };
+      cur = { start: x.h, end: x.h, sc: x.sc, now: x.now };
       groups.push(cur);
     });
+    var nowH2 = new Date().getHours();
+    groups.forEach(function (g) { g.past = (g.end < nowH2) && !(g.start <= nowH2 && g.end >= nowH2); g.cur = (g.start <= nowH2 && g.end >= nowH2); });
+    /* الشريحة الحالية بنفس رقم العنوان بالظبط (حساب واحد) */
+    var hs = headlineScore(en);
+    if (hs !== null) groups.forEach(function (g) { if (g.cur) g.sc = hs; });
     var future = groups.filter(function (g) { return !g.past; });
     var past = groups.filter(function (g) { return g.past; });
     var bySc = function (a, b) { return b.sc - a.sc || a.start - b.start; };
@@ -6970,12 +6975,13 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
       if (daily.sunset && daily.sunset[0]) rows.push([en ? 'Sunset' : 'الغروب', t24(daily.sunset[0], en)]);
       if (ok(m.hourly && m.hourly.wave_period && m.hourly.wave_period[0])) rows.push([en ? 'Wave period' : 'مدة الموج', (en ? m.hourly.wave_period[0] : ar(Math.round(m.hourly.wave_period[0]))) + (en ? ' s' : ' ث')]);
       if (rows.length) card(sec, 'sy-pro-details', en ? 'More live numbers' : 'أرقام حقيقية كمان', rows);
-      var w = windows();
+      var w = windows(en);
       if (w && w.length) {
         card(sec, 'sy-pro-windows', en ? "Today's fishing windows (same score as the % above)" : 'مواعيد الصيد النهاردة (بنفس تقييم النسبة اللي فوق)',
           w.map(function (g) {
             var span = hourLabel(g.start) + (g.end > g.start ? ' – ' + hourLabel(g.end + 1) : '');
-            if (g.past) span += en ? ' (past)' : ' (فات)';
+            if (g.cur) span += en ? ' (now)' : ' (دلوقتي)';
+            else if (g.past) span += en ? ' (past)' : ' (فات)';
             return [span, (en ? g.sc + '%' : ar(g.sc) + '%')];
           }));
       }
@@ -6993,4 +6999,228 @@ body.sy-scrolled #sy-back,body.sy-scrolled #lang{opacity:0 !important;pointer-ev
   window.SayyadPro = build;
 })();
 
-</script></body></html>
+</script><script id="sy-bg-js">
+/* صيّاد — خلفية الشاشة تبقى على حاوية السكرول نفسها (مفيش شق في النص) */
+(function () {
+  'use strict';
+  function fix() {
+    var secs = document.querySelectorAll('#stage section');
+    for (var i = 0; i < secs.length; i++) {
+      var sec = secs[i];
+      var d = sec.firstElementChild;
+      if (!d || d.tagName !== 'DIV') continue;
+      var kids = d.children, img = null, k;
+      for (k = 0; k < kids.length; k++) {
+        var e = kids[k];
+        if (e.tagName === 'IMG' && /position:\s*absolute/i.test(e.getAttribute('style') || '')) { img = e; break; }
+      }
+      if (img && img.src && !d.getAttribute('data-sy-bg')) {
+        d.setAttribute('data-sy-bg', '1');
+        d.style.setProperty('background-image', 'url("' + img.src + '")', 'important');
+        d.style.setProperty('background-size', 'cover', 'important');
+        d.style.setProperty('background-position', 'center top', 'important');
+        d.style.setProperty('background-repeat', 'no-repeat', 'important');
+        img.style.setProperty('display', 'none', 'important');
+      }
+      for (k = 0; k < kids.length; k++) {
+        var g = kids[k];
+        if (g.tagName !== 'DIV') continue;
+        var st = g.getAttribute('style') || '';
+        if (/position:\s*absolute/i.test(st) && /inset:\s*0/i.test(st)) {
+          g.style.setProperty('position', 'fixed', 'important');
+          g.style.setProperty('left', '0', 'important');
+          g.style.setProperty('top', '0', 'important');
+          g.style.setProperty('width', '100%', 'important');
+          g.style.setProperty('height', '100%', 'important');
+          g.style.setProperty('pointer-events', 'none', 'important');
+        }
+      }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fix);
+  else fix();
+  [400, 1200, 3000].forEach(function (t) { setTimeout(fix, t); });
+  var prev = window.show;
+  if (typeof prev === 'function' && !prev.__syBg) {
+    var w = function (n) { var r = prev.apply(this, arguments); setTimeout(fix, 80); return r; };
+    w.__syBg = true;
+    window.show = w;
+  }
+})();
+
+</script><style id="sy-v36">/* ===== v36: iPhone safe areas, nav at the bottom edge, nothing hidden behind it ===== */
+html,body{height:100% !important;background:#041626 !important}
+#stage{height:100vh !important;height:100dvh !important}
+#stage>section>div:first-child{
+  padding-top:calc(env(safe-area-inset-top,0px) + 12px) !important;
+  padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)) !important;
+  box-sizing:border-box !important;
+}
+#stage#stage section nav{
+  position:fixed !important;left:0 !important;right:0 !important;bottom:0 !important;top:auto !important;
+  width:100% !important;max-width:none !important;margin:0 !important;
+  padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px)) !important;
+  border-radius:22px 22px 0 0 !important;
+  border-left:0 !important;border-right:0 !important;border-bottom:0 !important;
+  z-index:999 !important;box-sizing:border-box !important;background:#0B1A2A !important;background-image:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+}
+/* القرآن بقى في الراديو — نشيل الأيقونة من المزيد */
+#s-More a[href="#Quran"],#s-MoreEN a[href="#QuranEN"]{display:none !important}
+/* زرار «سجّل صيدة» واضح فوق قايمة الصيدات */
+.sy3-add{display:block !important;width:100% !important;min-height:52px !important;box-sizing:border-box !important;
+  font:700 15px Alexandria,sans-serif !important;color:#3A0A18 !important;border:0 !important;border-radius:999px !important;
+  background:linear-gradient(180deg,#FFC2D2,#F5A9BC) !important;box-shadow:0 8px 20px rgba(0,0,0,.35) !important;
+  margin:10px 0 12px !important;position:relative !important}
+
+/* ===== v37: تخطيط عمودي عادي (مفيش تراكب) + خلفية ثابتة على قد الشاشة (مفيش شق) ===== */
+#stage>section>div:first-child{display:block !important}
+#stage>section>div:first-child>div,#stage>section>div:first-child>a,#stage>section>div:first-child>button{position:relative !important;flex:none !important;margin-left:0 !important;margin-right:0 !important;top:auto !important;bottom:auto !important;inset-inline:0 !important}
+#stage>section>div:first-child>div:empty{display:none !important}
+#stage>section>div:first-child{background-color:transparent !important;position:relative !important;z-index:1 !important}
+#stage>section>div:first-child>div[style*="flex:1"]{display:none !important}
+#stage>section>div:first-child{background-color:#041626 !important}
+</style>
+<script id="sy-v36-js">/* صيّاد — v36: واتساب يفتح بالكلام فوراً + زرار «سجّل صيدة» ظاهر */
+(function () {
+  'use strict';
+  var LS_LOC = 'sayyad_live_loc_v1';
+  function stored() {
+    try { var o = JSON.parse(localStorage.getItem(LS_LOC) || 'null'); return (o && isFinite(o.lat) && isFinite(o.lon)) ? o : null; } catch (e) { return null; }
+  }
+  function waText(en) {
+    var o = stored();
+    var s = en ? 'Heading out to sea' : 'طالع البحر';
+    if (o) {
+      var nm = en ? (o.nameEn || o.nameAr || '') : (o.nameAr || o.nameEn || '');
+      if (nm) s += ' — ' + nm;
+      s += ' — https://www.google.com/maps/search/?api=1&query=' + (+o.lat).toFixed(5) + ',' + (+o.lon).toFixed(5);
+    }
+    return s;
+  }
+  function armWa() {
+    var list = document.querySelectorAll('.sy3-wa');
+    Array.prototype.forEach.call(list, function (a) {
+      if (a.getAttribute('data-v36')) return;
+      var sec = a.closest ? a.closest('section') : null;
+      var en = /EN$/.test(sec ? sec.id : '');
+      var c = a.cloneNode(true);           /* يمسح الهاندلر القديم اللي كان بيعتمد على GPS بعد دوسة */
+      c.setAttribute('data-v36', '1');
+      c.removeAttribute('target');
+      var set = function () { c.setAttribute('href', 'https://wa.me/?text=' + encodeURIComponent(waText(en))); };
+      set();
+      c.addEventListener('touchstart', set, { passive: true });
+      c.addEventListener('mousedown', set);
+      c.addEventListener('click', set);
+      a.parentNode.replaceChild(c, a);
+    });
+  }
+  function logBtn() {
+    ['s-Log', 's-LogEN'].forEach(function (id) {
+      var sec = document.getElementById(id); if (!sec) return;
+      var host = sec.querySelector(':scope > div[dir]') || sec;
+      var box = host.querySelector('.sy3-log'); if (!box) return;
+      var btns = sec.querySelectorAll('button'), pick = null;
+      Array.prototype.forEach.call(btns, function (b) {
+        if (pick) return;
+        var tx = (b.textContent || '').trim();
+        if (b.getAttribute('data-v36log') || b.classList.contains('sy3-add') || b.getAttribute('data-sy3') ||
+            tx.indexOf('سجّل صيدة') > -1 || tx.indexOf('Log a catch') > -1) pick = b;
+      });
+      if (!pick) return;
+      pick.setAttribute('data-v36log', '1');
+      if (!pick.classList.contains('sy3-add')) pick.classList.add('sy3-add');
+      if (pick.previousElementSibling !== box) box.parentNode.insertBefore(pick, box.nextSibling);
+    });
+  }
+
+  function bg() {
+    var secs = document.querySelectorAll('#stage section');
+    for (var i = 0; i < secs.length; i++) {
+      var d = secs[i].firstElementChild;
+      if (!d || d.tagName !== 'DIV') continue;
+      d.style.setProperty('background-image', 'none', 'important');
+      d.style.setProperty('background-color', 'transparent', 'important');
+      var kids = d.children;
+
+      /* سكريم واحد ثابت لكل شاشة: مفيش شق أفقي */
+      var ovs = secs[i].querySelectorAll('div');
+      for (var z2 = 0; z2 < ovs.length; z2++) {
+        var stz = ovs[z2].getAttribute('style') || '';
+        if (/linear-gradient\(rgba\(3,22,40/.test(stz)) ovs[z2].style.setProperty('display', 'none', 'important');
+      }
+      if (!d.querySelector(':scope > .sy-scrim')) {
+        var sc = document.createElement('div');
+        sc.className = 'sy-scrim';
+        sc.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:0;pointer-events:none;background:linear-gradient(rgba(3,22,40,.42),rgba(3,22,40,.18) 50%,rgba(3,22,40,.34))';
+        d.insertBefore(sc, d.firstChild);
+      }
+      var kids2 = d.children;
+      for (var q = 0; q < kids2.length; q++) {
+        var kk = kids2[q];
+        if (kk.tagName !== 'DIV' && kk.tagName !== 'A' && kk.tagName !== 'BUTTON') continue;
+        var st2 = kk.getAttribute('style') || '';
+        if (/position:\s*absolute/i.test(st2)) continue;
+        if (kk.style.bottom) kk.style.setProperty('bottom', 'auto', 'important');
+        if (kk.style.top) kk.style.setProperty('top', 'auto', 'important');
+        if (kk.tagName === 'DIV' && !(kk.textContent || '').trim() && kk.querySelectorAll('a,button,img,input,svg').length === 0 && kk.getBoundingClientRect().height > 100) {
+          kk.style.setProperty('display', 'none', 'important');
+        }
+      }
+
+      for (var k = 0; k < kids.length; k++) {
+        var e = kids[k];
+        if (e.tagName === 'IMG' && /position:\s*absolute/i.test(e.getAttribute('style') || '')) {
+          e.style.setProperty('display', 'block', 'important');
+          e.style.setProperty('position', 'fixed', 'important');
+          e.style.setProperty('left', '0', 'important');
+          e.style.setProperty('top', '0', 'important');
+          e.style.setProperty('width', '100vw', 'important');
+          e.style.setProperty('height', '100vh', 'important');
+          e.style.setProperty('height', '100dvh', 'important');
+          e.style.setProperty('object-fit', 'cover', 'important');
+          e.style.setProperty('z-index', '0', 'important');
+          e.style.setProperty('pointer-events', 'none', 'important');
+        }
+        if (e.tagName === 'DIV') {
+          var st = e.getAttribute('style') || '';
+          if (/position:\s*absolute/i.test(st) && /inset:\s*0/i.test(st)) {
+            e.style.setProperty('position', 'fixed', 'important');
+            e.style.setProperty('left', '0', 'important');
+            e.style.setProperty('top', '0', 'important');
+            e.style.setProperty('width', '100vw', 'important');
+            e.style.setProperty('height', '100vh', 'important');
+            e.style.setProperty('z-index', '0', 'important');
+            e.style.setProperty('pointer-events', 'none', 'important');
+          }
+        }
+      }
+    }
+  }
+
+
+  /* سطر «قواعد مبدئية · Open-Meteo» اللي كان بيطلع فوق الناف بار (نفس المعلومة موجودة في كارت المصدر) */
+  function killFooter() {
+    var n = document.querySelectorAll('#stage section div, #stage section nav *');
+    for (var i = 0; i < n.length; i++) {
+      var e = n[i];
+      if (e.children.length) continue;
+      if (e.tagName === 'NAV') continue;
+      var t = (e.textContent || '');
+      if (t.indexOf('قواعد مبدئية') > -1 || t.indexOf('Sample rules') > -1) {
+        e.style.setProperty('display', 'none', 'important');
+      }
+    }
+  }
+
+  function tick() { try { bg(); armWa(); logBtn(); killFooter(); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  [200, 600, 1500, 3000, 6000, 9000].forEach(function (t) { setTimeout(tick, t); });
+  var prev = window.show;
+  if (typeof prev === 'function' && !prev.__v36) {
+    var w = function () { var r = prev.apply(this, arguments); setTimeout(tick, 60); setTimeout(tick, 700); return r; };
+    w.__v36 = 1; window.show = w;
+  }
+  document.addEventListener('click', function () { setTimeout(tick, 120); }, true);
+})();
+</script>
+</body></html>
