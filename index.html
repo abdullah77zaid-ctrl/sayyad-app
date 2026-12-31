@@ -370,28 +370,26 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
   }
 
   function scoreHour(wind, wave, minOfDay, sunriseMin, sunsetMin, wmo) {
-    let sc = 30;
+    let sc = 0;
     if (typeof wind === 'number' && isFinite(wind)) {
-      if (wind < 10) sc += 20;
-      else if (wind < 20) sc += 15;
-      else if (wind < 30) sc += 5;
-      else sc -= 20;
+      if (wind < 10) sc += 30;
+      else if (wind < 20) sc += 22;
+      else if (wind < 30) sc += 8;
+      else sc += 0;
     }
     if (typeof wave === 'number' && isFinite(wave)) {
-      if (wave < 0.5) sc += 15;
-      else if (wave < 1.0) sc += 10;
-      else if (wave < 1.5) sc += 2;
-      else sc -= 25;
+      if (wave < 0.5) sc += 25;
+      else if (wave < 1.0) sc += 16;
+      else if (wave < 1.5) sc += 4;
+      else sc += 0;
     }
     if (sunriseMin !== null && sunsetMin !== null && minOfDay !== null) {
       const ds = Math.abs(minOfDay - sunriseMin);
       const dt = Math.abs(minOfDay - sunsetMin);
-      if (Math.min(ds, dt) <= 120) sc += 15;
-      else if (minOfDay >= 300 && minOfDay <= 600) sc += 8;
-      else if (minOfDay >= 960 && minOfDay <= 1140) sc += 8;
+      if (Math.min(ds, dt) <= 120) sc += 25;
+      else if (minOfDay >= 300 && minOfDay <= 600) sc += 13;
+      else if (minOfDay >= 960 && minOfDay <= 1140) sc += 13;
     }
-    if (CONFIG.DANGER_WMO.indexOf(wmo) >= 0) sc -= 35;
-    else if (CONFIG.CAUTION_WMO.indexOf(wmo) >= 0) sc -= 12;
     return Math.max(0, Math.min(100, Math.round(sc)));
   }
 
@@ -495,33 +493,32 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
       }
     } else {
       // Valid fresh data — calculate transparent breakdown
-      let base = 30;
-      let wPts = wind < 10 ? 20 : wind < 20 ? 15 : wind < 30 ? 5 : -20;
-      let wvPts = wave < 0.5 ? 15 : wave < 1.0 ? 10 : wave < 1.5 ? 2 : -25;
+      let base = 0;
+      let wPts = wind < 10 ? 30 : wind < 20 ? 22 : wind < 30 ? 8 : 0;
+      let wvPts = wave < 0.5 ? 25 : wave < 1.0 ? 16 : wave < 1.5 ? 4 : 0;
       const nowD = new Date();
       const nowMin = nowD.getHours() * 60 + nowD.getMinutes();
       let tmPts = 0;
       let tmAR = 'منتصف اليوم';
       let tmEN = 'Midday hours';
       if (sunriseMin !== null && Math.abs(nowMin - sunriseMin) <= 120) {
-        tmPts = 15; tmAR = 'وقت شروق، ' + fmtTimeFromISO(sunriseISO, false); tmEN = 'Around sunrise, ' + fmtTimeFromISO(sunriseISO, true);
+        tmPts = 25; tmAR = 'وقت شروق، ' + fmtTimeFromISO(sunriseISO, false); tmEN = 'Around sunrise, ' + fmtTimeFromISO(sunriseISO, true);
       } else if (sunsetMin !== null && Math.abs(nowMin - sunsetMin) <= 120) {
-        tmPts = 15; tmAR = 'وقت غروب، ' + fmtTimeFromISO(sunsetISO, false); tmEN = 'Around sunset, ' + fmtTimeFromISO(sunsetISO, true);
+        tmPts = 25; tmAR = 'وقت غروب، ' + fmtTimeFromISO(sunsetISO, false); tmEN = 'Around sunset, ' + fmtTimeFromISO(sunsetISO, true);
       } else if (nowMin >= 300 && nowMin <= 600) {
-        tmPts = 8; tmAR = 'فترة الصبح'; tmEN = 'Morning hours';
+        tmPts = 13; tmAR = 'فترة الصبح'; tmEN = 'Morning hours';
       } else if (nowMin >= 960 && nowMin <= 1140) {
-        tmPts = 8; tmAR = 'فترة العصر/المساء'; tmEN = 'Late afternoon';
+        tmPts = 13; tmAR = 'فترة العصر/المساء'; tmEN = 'Late afternoon';
       }
-      let tdPts = tides.trend === 'rising' ? 8 : tides.trend === 'falling' ? 4 : 0;
+      let tdPts = tides.trend === 'rising' ? 10 : tides.trend === 'falling' ? 5 : 0;
       let tdAR = tides.trend === 'rising' ? 'المية بتعلى (مد)' : tides.trend === 'falling' ? 'المية بتنزل (جزر)' : 'المد ثابت/تقريبي';
       let tdEN = tides.trend === 'rising' ? 'Tide rising (approx)' : tides.trend === 'falling' ? 'Tide falling (approx)' : 'Tide steady / approx';
-      let prPts = pTrend === 'falling_fast' ? -5 : (pTrend === 'steady' || pTrend === 'rising') ? 10 : 3;
+      let prPts = pTrend === 'falling_fast' ? 0 : (pTrend === 'steady' || pTrend === 'rising') ? 10 : 3;
       let prAR = pTrend === 'falling_fast' ? 'الضغط بينزل بسرعة' : pTrend === 'falling' ? 'الضغط بينزل شوية' : pTrend === 'rising' ? 'الضغط بيعلى' : 'الضغط ثابت';
       let prEN = pTrend === 'falling_fast' ? 'Pressure dropping fast' : pTrend === 'falling' ? 'Pressure falling' : pTrend === 'rising' ? 'Pressure rising' : 'Pressure steady';
 
-      score = Math.max(0, Math.min(100, base + wPts + wvPts + tmPts + tdPts + prPts));
+      score = Math.max(0, Math.min(100, Math.round(base + wPts + wvPts + tmPts + tdPts + prPts)));
       breakdown = [
-        { ar: 'البداية', en: 'Starting score', pts: base, raw: true },
         { ar: (wind >= 30 ? 'الريح شديدة، ' : wind >= 20 ? 'الريح متوسطة، ' : 'الريح هادية، ') + fmtNum(wind, 0, false) + ' كم', en: (wind >= 30 ? 'Strong wind, ' : wind >= 20 ? 'Moderate wind, ' : 'Light wind, ') + fmtNum(wind, 0, true) + ' km/h', pts: wPts },
         { ar: (wave >= 1.5 ? 'الموج عالي، ' : wave >= 1.0 ? 'الموج متوسط، ' : 'الموج قليل، ') + fmtNum(wave, 1, false) + ' م', en: (wave >= 1.5 ? 'High waves, ' : wave >= 1.0 ? 'Moderate waves, ' : 'Low waves, ') + fmtNum(wave, 1, true) + ' m', pts: wvPts },
         { ar: tmAR, en: tmEN, pts: tmPts },
@@ -851,8 +848,9 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
       }
     }
     const scoreLabel = Array.from(sec.querySelectorAll('div')).find(el => el.children.length === 0 && /تقييم اليوم|Day score/.test(el.textContent));
-    if (scoreLabel && scoreLabel.previousElementSibling) {
-      scoreLabel.previousElementSibling.textContent = r.score !== null ? (en ? String(r.score) : arDigits(r.score)) : '--';
+    const scoreValEl = scoreLabel ? (scoreLabel.previousElementSibling || sec.querySelector('[data-score-val]')) : null;
+    if (scoreLabel && scoreValEl) {
+      scoreValEl.textContent = r.score !== null ? (en ? String(r.score) : arDigits(r.score)) : '--';
       try {
         var card = scoreLabel.parentElement;
         var sec0 = scoreLabel.closest('section');
@@ -6875,21 +6873,20 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
 
   /* نفس معادلة التطبيق scoreHour بالحرف (النسخة الأصلية مش متاحة من برة السكربت) */
   function localScore(wind, wave, minOfDay, sunriseMin, sunsetMin, wmo) {
-    var sc = 30;
+    var sc = 0;
     if (typeof wind === 'number' && isFinite(wind)) {
-      if (wind < 10) sc += 20; else if (wind < 20) sc += 15; else if (wind < 30) sc += 5; else sc -= 20;
+      if (wind < 10) sc += 30; else if (wind < 20) sc += 22; else if (wind < 30) sc += 8;
     }
     if (typeof wave === 'number' && isFinite(wave)) {
-      if (wave < 0.5) sc += 15; else if (wave < 1.0) sc += 10; else if (wave < 1.5) sc += 2; else sc -= 25;
+      if (wave < 0.5) sc += 25; else if (wave < 1.0) sc += 16; else if (wave < 1.5) sc += 4;
     }
     if (sunriseMin !== null && sunsetMin !== null && minOfDay !== null) {
       var ds = Math.abs(minOfDay - sunriseMin), dt2 = Math.abs(minOfDay - sunsetMin);
-      if (Math.min(ds, dt2) <= 120) sc += 15;
-      else if (minOfDay >= 300 && minOfDay <= 600) sc += 8;
-      else if (minOfDay >= 960 && minOfDay <= 1140) sc += 8;
+      if (Math.min(ds, dt2) <= 120) sc += 25;
+      else if (minOfDay >= 300 && minOfDay <= 600) sc += 13;
+      else if (minOfDay >= 960 && minOfDay <= 1140) sc += 13;
     }
     var DANGER = [95, 96, 99], CAUTION = [51, 53, 55, 61, 63, 65, 80, 81, 82];
-    if (DANGER.indexOf(wmo) >= 0) sc -= 35; else if (CAUTION.indexOf(wmo) >= 0) sc -= 12;
     return Math.max(0, Math.min(100, Math.round(sc)));
   }
 
@@ -6901,8 +6898,9 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
     Array.prototype.forEach.call(sec.querySelectorAll('div'), function (d) {
       if (!lab && d.children.length === 0 && /تقييم اليوم|Day score/.test(d.textContent || '')) lab = d;
     });
-    if (!lab || !lab.previousElementSibling) return null;
-    var t = (lab.previousElementSibling.textContent || '').replace(/[\u0660-\u0669]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); });
+    var hv = lab ? (lab.previousElementSibling || sec.querySelector('[data-score-val]')) : null;
+    if (!lab || !hv) return null;
+    var t = (hv.textContent || '').replace(/[\u0660-\u0669]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); });
     var n = parseInt(t, 10);
     return isFinite(n) ? n : null;
   }
@@ -6932,14 +6930,14 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
       var si = seaIdx[iso], tdPts = 0;
       if (si !== undefined && typeof sea[si] === 'number' && typeof sea[si + 2] === 'number') {
         var dd = sea[si + 2] - sea[si];
-        tdPts = dd > 0.03 ? 8 : (dd < -0.03 ? 4 : 0);
+        tdPts = dd > 0.03 ? 10 : (dd < -0.03 ? 5 : 0);
       }
       /* الضغط: نفس عتبات التطبيق (فرق 3 ساعات) */
       var pNow = press[k], pPrev = press[Math.max(0, k - 3)];
       var prPts = 3;
       if (typeof pNow === 'number' && typeof pPrev === 'number') {
         var pd = pNow - pPrev;
-        prPts = pd <= -2 ? -5 : (pd <= -0.8 ? 3 : 10);
+        prPts = pd <= -2 ? 0 : (pd <= -0.8 ? 3 : 10);
       }
       sc = Math.max(0, Math.min(100, Math.round(sc + tdPts + prPts)));
       out.push({ h: h, sc: sc, past: h < nowH, now: h === nowH });
@@ -6959,8 +6957,10 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
     var future = groups.filter(function (g) { return !g.past; });
     var past = groups.filter(function (g) { return g.past; });
     var bySc = function (a, b) { return b.sc - a.sc || a.start - b.start; };
-    future.sort(bySc); past.sort(bySc);
-    return future.slice(0, 4).concat(past.slice(0, 3));
+    var byStart = function (a, b) { return a.start - b.start; };
+    var fTop = future.slice().sort(bySc).slice(0, 4).sort(byStart);
+    var pTop = past.slice().sort(bySc).slice(0, 3).sort(byStart);
+    return fTop.concat(pTop);
   }
 
   function build() {
@@ -6985,7 +6985,7 @@ show(location.hash.slice(1)||'Main');if('serviceWorker' in navigator && /^https?
       if (w && w.length) {
         card(sec, 'sy-pro-windows', en ? "Today's fishing windows (same score as the % above)" : 'مواعيد الصيد النهاردة (بنفس تقييم النسبة اللي فوق)',
           w.map(function (g) {
-            var span = hourLabel(g.start) + (g.end > g.start ? ' – ' + hourLabel(g.end + 1) : '');
+            var span = '<span dir="ltr" style="unicode-bidi:isolate;display:inline-block">' + hourLabel(g.start) + ' – ' + hourLabel((g.end + 1) % 24) + '</span>';
             if (g.cur) span += en ? ' (now)' : ' (دلوقتي)';
             else if (g.past) span += en ? ' (past)' : ' (فات)';
             return [span, (en ? g.sc + '%' : ar(g.sc) + '%')];
@@ -7408,8 +7408,8 @@ html,body{height:100% !important;background:#041626 !important}
       Array.prototype.forEach.call(sec.querySelectorAll('div'), function (d) {
         if (!lab && d.children.length === 0 && /تقييم اليوم|Day score/.test(d.textContent || '')) lab = d;
       });
-      if (!lab || !lab.previousElementSibling) return;
-      var el = lab.previousElementSibling;
+      var el = lab ? (lab.previousElementSibling || sec.querySelector('[data-score-val]')) : null;
+      if (!lab || !el) return;
       var raw = (el.textContent || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); });
       var target = parseInt(raw, 10);
       if (!isFinite(target)) return;
@@ -7587,7 +7587,8 @@ html,body{height:100% !important;background:#041626 !important}
         if (wave && wave.parentNode) wave.parentNode.insertBefore(card, wave);
         else d.insertBefore(card, d.children[2] || null);
       }
-      if (card.getAttribute('data-v40') !== '1' || val.parentElement !== card) {
+      if (!val.hasAttribute('data-score-val')) val.setAttribute('data-score-val', '1');
+      if (card.getAttribute('data-v40') !== '1' || !card.contains(val)) {
         card.setAttribute('data-v40', '1');
         card.innerHTML = '';
         var wrap = document.createElement('div');
@@ -7662,4 +7663,1138 @@ html,body{height:100% !important;background:#041626 !important}
   }
 })();
 </script>
+<style id="sy-v41">/* ===== v41: منحنى المد، بوصلة الريح، مقياس الضغط، شريط الساعات، حرارة المية والهوا، قوس الشمس، شريط الأسبوع، رسم الصيدات، المركب، خريطة حرارية ===== */
+#stage#stage .sy41-card{position:relative !important;z-index:5;padding:12px 14px !important;background:linear-gradient(135deg,rgba(16,34,52,.78),rgba(6,22,38,.72)) !important;border:1px solid rgba(255,255,255,.16) !important;box-shadow:0 8px 22px rgba(0,8,20,.28) !important;color:#E8EEF5;font-family:Alexandria,sans-serif;direction:inherit}
+#stage#stage .sy41-card>*:first-child{font-size:13px !important;font-weight:600 !important;line-height:1.6 !important;color:#FFD27A !important;margin:0 0 8px !important}
+#stage#stage .sy41-sub{font:300 11px Alexandria,sans-serif;color:#9FC0CE;margin:6px 0 0;line-height:1.7}
+#stage#stage .sy41-legend{font:300 10.5px Alexandria,sans-serif;color:#9FC0CE;line-height:1.7;margin-top:6px}
+#stage#stage .sy41-legend b{color:#CFE6EE;font-weight:600}
+#stage#stage .sy41-arc{display:block;width:100%;height:auto;overflow:visible}
+#stage#stage .sy41-sun{transform-box:fill-box;transform-origin:center}
+#stage#stage .sy41-temps{display:flex;gap:10px;align-items:flex-end}
+#stage#stage .sy41-temps>div{flex:1;min-width:0;text-align:center}
+#stage#stage .sy41-temps svg{display:block;width:100%;height:auto}
+#stage#stage .sy41-temps b{display:block;font:700 15px Alexandria,sans-serif;color:#fff;line-height:1.2;margin-top:-16px}
+#stage#stage .sy41-temps span{display:block;font:300 10.5px Alexandria,sans-serif;color:#BFE9FF;margin-top:2px}
+#stage#stage .sy41-week{display:flex;gap:4px;justify-content:space-between;align-items:stretch}
+#stage#stage .sy41-day{flex:1;min-width:0;border-radius:14px;padding:6px 2px 5px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:background .2s,border-color .2s}
+#stage#stage .sy41-day.on{border-color:#7FF0E3;background:rgba(127,240,227,.14)}
+#stage#stage .sy41-day.best{border-color:rgba(217,182,90,.75);background:rgba(217,182,90,.14)}
+#stage#stage .sy41-day i{display:block;font:300 9.5px Alexandria,sans-serif;color:#9FC0CE;font-style:normal;line-height:1.4}
+#stage#stage .sy41-day em{display:block;font:400 14px Alexandria,sans-serif;font-style:normal;line-height:1.5}
+#stage#stage .sy41-day b{display:block;font:700 12px Alexandria,sans-serif;line-height:1.4}
+#stage#stage .sy41-day u{display:block;text-decoration:none;font:300 8.5px Alexandria,sans-serif;color:#BFE9FF;line-height:1.3}
+#stage#stage .sy41-weekdet{margin-top:8px;border-radius:14px;padding:8px 10px;background:rgba(4,18,34,.6);border:1px solid rgba(255,255,255,.1);font:300 11.5px Alexandria,sans-serif;color:#CFE6EE;line-height:1.8}
+#stage#stage .sy41-weekdet b{color:#fff;font-weight:600}
+#stage#stage .sy41-compass{display:flex;gap:12px;align-items:center}
+#stage#stage .sy41-compass svg{flex:none;width:104px;height:104px}
+#stage#stage .sy41-compass .sy41-cinfo{flex:1;min-width:0}
+#stage#stage .sy41-big{font:700 20px Alexandria,sans-serif;color:#fff;line-height:1.2}
+#stage#stage .sy41-big small{font:300 11px Alexandria,sans-serif;color:#9FC0CE;margin-inline-start:3px}
+#stage#stage .sy41-kv{font:300 11.5px Alexandria,sans-serif;color:#CFE6EE;line-height:1.85}
+#stage#stage .sy41-kv b{color:#fff;font-weight:600}
+#stage#stage .sy41-press{text-align:center}
+#stage#stage .sy41-press svg{display:block;width:100%;height:auto;max-width:250px;margin:0 auto}
+#stage#stage .sy41-trend{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 11px;font:600 11.5px Alexandria,sans-serif;margin-top:4px}
+#stage#stage .sy41-hours{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:2px 0 4px}
+#stage#stage .sy41-hr{width:auto;min-width:0;text-align:center;cursor:pointer;border-radius:10px;padding:3px 0 2px;border:1px solid transparent;transition:background .2s,border-color .2s}
+#stage#stage .sy41-hr.on{background:rgba(127,240,227,.12);border-color:rgba(127,240,227,.5)}
+#stage#stage .sy41-hr.now{background:rgba(255,210,122,.12);border-color:rgba(255,210,122,.45)}
+#stage#stage .sy41-hr .sy41-bar{height:38px;display:flex;align-items:flex-end;justify-content:center}
+#stage#stage .sy41-hr .sy41-bar i{display:block;width:11px;border-radius:6px 6px 3px 3px;background:#7FF0E3;transition:height .35s ease}
+#stage#stage .sy41-hr u{display:block;text-decoration:none;font:700 10px/1.6 Alexandria,sans-serif;color:#E8EEF5}
+#stage#stage .sy41-hr i.sy41-h{display:block;font-style:normal;font:300 9.5px/1.9 Alexandria,sans-serif;color:#9FC0CE;padding-top:1px}
+#stage#stage .sy41-hdet{margin-top:8px;border-radius:14px;padding:9px 11px;background:rgba(4,18,34,.6);border:1px solid rgba(255,255,255,.1);font:300 11.5px Alexandria,sans-serif;color:#CFE6EE;line-height:1.9;display:none}
+#stage#stage .sy41-hdet.on{display:block}
+#stage#stage .sy41-hdet b{color:#fff;font-weight:600}
+#stage#stage .sy41-hdet .sy41-g{display:flex;flex-wrap:wrap;gap:4px 14px}
+#stage#stage .sy41-tide{display:block;width:100%;height:auto}
+#stage#stage .sy41-mapwrap{position:absolute;inset:0;pointer-events:none;z-index:3}
+#stage#stage .sy41-mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.62;mix-blend-mode:screen}
+#stage#stage .sy41-mapchips{position:absolute;top:8px;inset-inline-start:8px;display:flex;gap:5px;z-index:6;pointer-events:auto}
+#stage#stage .sy41-chip{border:1px solid rgba(255,255,255,.3);background:rgba(4,18,34,.78);color:#CFE6EE;font:600 10.5px Alexandria,sans-serif;border-radius:999px;padding:5px 10px;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#stage#stage .sy41-chip.on{background:rgba(127,240,227,.22);border-color:#7FF0E3;color:#fff}
+#stage#stage .sy41-mapleg{position:absolute;bottom:6px;inset-inline-start:8px;z-index:6;display:flex;align-items:center;gap:6px;background:rgba(4,18,34,.78);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:3px 9px;font:300 9.5px Alexandria,sans-serif;color:#CFE6EE;pointer-events:none}
+#stage#stage .sy41-mapleg i{display:block;width:52px;height:6px;border-radius:99px;background:linear-gradient(90deg,#7FF0E3,#FFD27A,#FF9E80)}
+#stage#stage .sy41-chart{display:flex;gap:6px;align-items:flex-end;height:96px;padding:4px 0 0}
+#stage#stage .sy41-chart>div{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+#stage#stage .sy41-chart i{display:block;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#7FF0E3,rgba(127,240,227,.35));min-height:2px}
+#stage#stage .sy41-chart i.w{background:linear-gradient(180deg,#FFD27A,rgba(255,210,122,.3));margin-top:2px}
+#stage#stage .sy41-chart u{display:block;text-decoration:none;font:300 8.5px Alexandria,sans-serif;color:#9FC0CE;margin-top:4px;line-height:1.3}
+#stage#stage .sy41-boatwrap{position:absolute;inset:0;pointer-events:none;z-index:2}
+#stage#stage .sy41-boatwrap canvas{display:block;width:100%;height:100%}
+#stage#stage .sy-badges{display:none !important}
+#stage#stage .sy41-badges{display:block !important}
+#stage#stage .sy41-chart u{display:block;text-decoration:none;font:600 9.5px/1.5 Alexandria,sans-serif;color:#9FC0CE;margin-top:4px}
+#stage#stage .sy41-badge{display:inline-block;margin:0 0 6px 6px;padding:5px 10px;border-radius:999px;background:rgba(217,182,90,.16);border:1px solid rgba(217,182,90,.45);color:#FFE7B0;font:600 11px Alexandria,sans-serif}
+#stage#stage .sy41-empty{border-radius:14px;padding:10px 12px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.18);font:300 11.5px Alexandria,sans-serif;color:#9FC0CE;line-height:1.8}
+#stage#stage .sy41-hawi .sy41-proonly{display:none !important}
+@media (prefers-reduced-motion: reduce){
+  #stage#stage .sy41-hr .sy41-bar i{transition:none !important}
+  #stage#stage .sy41-day{transition:none !important}
+}
+
+#stage#stage .sy41-good{background:#7FF0E3 !important;background-image:none !important}
+#stage#stage .sy41-mid{background:#4FC3F7 !important;background-image:none !important}
+#stage#stage .sy41-low{background:#FF6B6B !important;background-image:none !important}
+#stage#stage .sy41-tgood{color:#7FF0E3 !important}
+#stage#stage .sy41-tmid{color:#4FC3F7 !important}
+#stage#stage .sy41-tlow{color:#FF6B6B !important}
+#stage#stage .sy41-sgood{stroke:#7FF0E3 !important}
+#stage#stage .sy41-smid{stroke:#4FC3F7 !important}
+#stage#stage .sy41-slow{stroke:#FF6B6B !important}
+#stage#stage .sy41-fgood{fill:#7FF0E3 !important}
+#stage#stage .sy41-fmid{fill:#4FC3F7 !important}
+#stage#stage .sy41-flow{fill:#FF6B6B !important}
+#stage#stage .sy41-mapcard{position:relative !important;height:200px !important;min-height:200px !important;border-radius:20px !important;overflow:hidden !important;background:#0A2036;border:1px solid rgba(255,255,255,.18)}
+#stage#stage .sy41-mapcard img{max-width:none !important}
+#stage#stage .sy41-tiles{position:absolute !important;inset:0 !important;overflow:hidden !important;border-radius:20px}
+#stage#stage .sy41-mapcard canvas{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;opacity:.6;z-index:2;pointer-events:none;filter:saturate(.92)}
+#stage#stage .sy41-mapcard{overflow:hidden !important;isolation:isolate}
+#stage#stage .sy41-tile{position:absolute;width:256px;height:256px;pointer-events:none;user-select:none;filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.92) saturate(.7)}
+#stage#stage .sy41-me{position:absolute;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#4FC3F7;border:2px solid #fff;box-shadow:0 0 0 5px rgba(79,195,247,.22);z-index:5}
+#stage#stage .sy41-pin{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#FFD27A;color:#062A45;font:700 10px Alexandria,sans-serif;display:flex;align-items:center;justify-content:center;z-index:5}
+#stage#stage .sy41-attr{position:absolute;right:5px;bottom:4px;font:8.5px Alexandria,sans-serif;color:rgba(255,255,255,.6);background:rgba(0,0,0,.4);border-radius:5px;padding:1px 5px;z-index:6}
+</style>
+<script id="sy-v41-js">/* صيّاد — v41: عشر إضافات حقيقية على نفس التصميم */
+(function () {
+  'use strict';
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var ARD = '٠١٢٣٤٥٦٧٨٩';
+  var DAYS_SHORT = ['أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];
+  var DAYS_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var DIRS8_AR = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
+  var DIRS8_EN = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+
+  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return ARD.charAt(+d); }); }
+  function ok(v) { return typeof v === 'number' && isFinite(v); }
+  function nz(v) { var n = parseFloat(v); return isFinite(n) ? n : null; }
+  function ls(k, dflt) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null || v === undefined ? dflt : v; } catch (e) { return dflt; } }
+  function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function live() { return ls('sayyad_live_data_v1', {}) || {}; }
+  function loc() { return ls('sayyad_live_loc_v1', null); }
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function dayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function hhmm(v, en) { var d; if (v instanceof Date) d = v; else { var s0 = String(v); if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s0)) s0 += ':00'; d = new Date(s0); } if (isNaN(d)) return '—'; var s = pad2(d.getHours()) + ':' + pad2(d.getMinutes()); return en ? s : ar(s); }
+  function num(v, dec, en) { if (!ok(v)) return '—'; var s = dec ? (+v).toFixed(dec) : String(Math.round(v)); return en ? s : ar(s).replace(/\./g, '٫'); }
+  function colorFor(sc) { return sc >= 70 ? '#7FF0E3' : (sc >= 45 ? '#FFD27A' : '#FF9E80'); }
+  function cardHost(sec) { return sec.firstElementChild || sec; }
+  function isPro(sec) { return /Pro/.test(sec.id); }
+  function findDiv(sec, re) {
+    var out = null;
+    Array.prototype.forEach.call(sec.querySelectorAll('div'), function (d) {
+      if (out) return;
+      if (d.children.length === 0 && re.test(d.textContent || '')) out = d;
+    });
+    return out;
+  }
+  function navOf(host) { return host.querySelector('nav'); }
+  function putCard(sec, id, en, beforeFn) {
+    var key = id + (en ? 'EN' : 'AR') + (isPro(sec) ? 'P' : '');
+    var old = document.getElementById(key);
+    if (old) { old.style.setProperty('display', 'block', 'important'); return old; }
+    var host = cardHost(sec);
+    var box = document.createElement('div');
+    box.id = key;
+    box.className = 'sy41-card ' + (isPro(sec) ? 'sy41-pro' : 'sy41-hawi');
+    var ref = null;
+    try { ref = beforeFn ? beforeFn(host, sec) : navOf(host); } catch (e) { ref = null; }
+    if (ref && ref.parentNode === host) host.insertBefore(box, ref);
+    else host.appendChild(box);
+    box.style.setProperty('display', 'block', 'important');
+    return box;
+  }
+
+  /* ================= البيانات والحسابات ================= */
+  function dayPart(d, key) {
+    var f = (d.forecast || {}), m = (d.marine || {}), fh = f.hourly || {}, mh = m.hourly || {}, daily = f.daily || {};
+    if (!fh.time || !fh.time.length) return null;
+    var rise = daily.sunrise && daily.sunrise[0] ? new Date(daily.sunrise[0]) : null;
+    var set = daily.sunset && daily.sunset[0] ? new Date(daily.sunset[0]) : null;
+    var riseMin = rise ? rise.getHours() * 60 + rise.getMinutes() : null;
+    var setMin = set ? set.getHours() * 60 + set.getMinutes() : null;
+    var seaBy = {}, waveBy = {};
+    if (mh.time) for (var i = 0; i < mh.time.length; i++) {
+      seaBy[mh.time[i]] = ok(mh.sea_level_height_msl) ? mh.sea_level_height_msl[i] : (mh.sea_level_height_msl ? mh.sea_level_height_msl[i] : null);
+      waveBy[mh.time[i]] = mh.wave_height ? mh.wave_height[i] : null;
+    }
+    var press = fh.surface_pressure || [];
+    var rows = [];
+    for (var k = 0; k < fh.time.length; k++) {
+      var iso = fh.time[k];
+      if (String(iso).indexOf(key) !== 0) continue;
+      var dt = new Date(iso), h = dt.getHours(), minOfDay = h * 60;
+      var wind = fh.wind_speed_10m ? fh.wind_speed_10m[k] : null;
+      var wave = waveBy[iso] === undefined ? null : waveBy[iso];
+      var wmo = fh.weather_code ? fh.weather_code[k] : null;
+      var sc = 0;
+      if (ok(wind)) { if (wind < 10) sc += 30; else if (wind < 20) sc += 22; else if (wind < 30) sc += 8; }
+      if (ok(wave)) { if (wave < 0.5) sc += 25; else if (wave < 1.0) sc += 16; else if (wave < 1.5) sc += 4; }
+      if (riseMin !== null && setMin !== null) {
+        var ds = Math.abs(minOfDay - riseMin), dt2 = Math.abs(minOfDay - setMin);
+        if (Math.min(ds, dt2) <= 120) sc += 25;
+        else if (minOfDay >= 300 && minOfDay <= 600) sc += 13;
+        else if (minOfDay >= 960 && minOfDay <= 1140) sc += 13;
+      }
+      var sea = seaBy[iso] === undefined ? null : seaBy[iso];
+      var tideDir = 0;
+      if (ok(sea)) {
+        var nxt = seaBy[fh.time[k + 2]];
+        if (ok(nxt)) { var dd = nxt - sea; tideDir = dd > 0.03 ? 1 : (dd < -0.03 ? -1 : 0); }
+        if (tideDir > 0) sc += 10; else if (tideDir < 0) sc += 5;
+      }
+      var pNow = press[k], pPrev = press[Math.max(0, k - 3)], prPts = 3;
+      if (ok(pNow) && ok(pPrev)) { var pd = pNow - pPrev; prPts = pd <= -2 ? 0 : (pd <= -0.8 ? 3 : 10); }
+      sc = Math.max(0, Math.min(100, Math.round(sc + prPts)));
+      rows.push({
+        h: h, iso: iso, sc: sc, wind: wind, wave: wave, wmo: wmo, sea: sea, tide: tideDir,
+        temp: fh.temperature_2m ? fh.temperature_2m[k] : null,
+        press: ok(pNow) ? pNow : null, riseMin: riseMin, setMin: setMin
+      });
+    }
+    return rows.length ? { rows: rows, rise: rise, set: set, daily: daily, mh: mh, fh: fh } : null;
+  }
+  function today(en) {
+    var d = live();
+    var p = dayPart(d, dayKey(new Date()));
+    if (!p) return null;
+    var cur = (d.forecast || {}).current || {}, mc = (d.marine || {}).current || {};
+    p.cur = cur; p.mcur = mc;
+    p.nowH = new Date().getHours();
+    p.nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    return p;
+  }
+
+  /* ---------- جلب بيانات الأسبوع والشبكة (مع كاش) ---------- */
+  var WK_KEY = 'sayyad_v41_week', GR_KEY = 'sayyad_v41_grid';
+  function fresh(key, ttl) { var o = ls(key, null); if (o && o.at && (Date.now() - o.at) < ttl) return o; return null; }
+  function jget(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  var wkBusy = false, grBusy = false;
+  function fetchWeek(cb) {
+    var p = loc(); if (!p || wkBusy) { if (cb) cb(); return; }
+    var c = fresh(WK_KEY, 3 * 3600e3);
+    if (c) { if (cb) cb(); return; }
+    wkBusy = true;
+    var la = (+p.lat).toFixed(3), lo = (+p.lon).toFixed(3);
+    var u1 = 'https://api.open-meteo.com/v1/forecast?latitude=' + la + '&longitude=' + lo +
+      '&hourly=wind_speed_10m,weather_code,surface_pressure&daily=sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,precipitation_probability_max' +
+      '&timezone=auto&forecast_days=7';
+    var u2 = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + la + '&longitude=' + lo +
+      '&hourly=wave_height&daily=wave_height_max,wave_period_max&timezone=auto&forecast_days=7';
+    Promise.all([jget(u1), jget(u2)]).then(function (res) {
+      wkBusy = false;
+      if (res[0] && res[0].daily) { put(WK_KEY, { at: Date.now(), lat: la, lon: lo, f: res[0], m: res[1] }); if (cb) cb(); }
+    }).catch(function () { wkBusy = false; });
+  }
+  function weekDays() {
+    var c = fresh(WK_KEY, 24 * 3600e3);
+    if (!c || !c.f || !c.f.daily || !c.f.daily.time) return null;
+    var f = c.f, m = c.m || {}, daily = f.daily, fh = f.hourly || {}, mh = (m.hourly || {});
+    var out = [];
+    for (var i = 0; i < daily.time.length; i++) {
+      var key = daily.time[i];
+      var rise = daily.sunrise && daily.sunrise[i] ? new Date(daily.sunrise[i]) : null;
+      var set = daily.sunset && daily.sunset[i] ? new Date(daily.sunset[i]) : null;
+      var riseMin = rise ? rise.getHours() * 60 + rise.getMinutes() : null;
+      var setMin = set ? set.getHours() * 60 + set.getMinutes() : null;
+      var best = null, bestH = null, maxWave = null, maxWind = null, sum = 0, cnt = 0, peak = -1;
+      for (var k = 0; k < (fh.time || []).length; k++) {
+        var iso = fh.time[k];
+        if (String(iso).indexOf(key) !== 0) continue;
+        var h = new Date(iso).getHours();
+        if (h < 4 || h > 21) continue;
+        var wind = fh.wind_speed_10m ? fh.wind_speed_10m[k] : null;
+        var wmo = fh.weather_code ? fh.weather_code[k] : null;
+        var wave = null;
+        if (mh.time) { var mi = mh.time.indexOf(iso); if (mi >= 0) wave = mh.wave_height ? mh.wave_height[mi] : null; }
+        if (ok(wind)) maxWind = maxWind === null ? wind : Math.max(maxWind, wind);
+        if (ok(wave)) maxWave = maxWave === null ? wave : Math.max(maxWave, wave);
+        var sc = 0;
+        if (ok(wind)) { if (wind < 10) sc += 30; else if (wind < 20) sc += 22; else if (wind < 30) sc += 8; }
+        if (ok(wave)) { if (wave < 0.5) sc += 25; else if (wave < 1.0) sc += 16; else if (wave < 1.5) sc += 4; }
+        if (riseMin !== null && setMin !== null) {
+          var ds = Math.abs(h * 60 - riseMin), dt2 = Math.abs(h * 60 - setMin);
+          if (Math.min(ds, dt2) <= 120) sc += 25;
+          else if (h * 60 >= 300 && h * 60 <= 600) sc += 13;
+          else if (h * 60 >= 960 && h * 60 <= 1140) sc += 13;
+        }
+        sc = Math.max(0, Math.min(100, Math.round(sc)));
+        if (h >= 5 && h <= 19) { sum += sc; cnt++; }
+        if (sc > peak) { peak = sc; bestH = h; }
+      }
+      out.push({
+        key: key, date: new Date(key + 'T12:00:00'), wmo: daily.weather_code ? daily.weather_code[i] : null,
+        tmax: daily.temperature_2m_max ? daily.temperature_2m_max[i] : null,
+        tmin: daily.temperature_2m_min ? daily.temperature_2m_min[i] : null,
+        wmax: daily.wind_speed_10m_max ? daily.wind_speed_10m_max[i] : null,
+        rain: daily.precipitation_probability_max ? daily.precipitation_probability_max[i] : null,
+        waveMax: daily.wave_height_max ? daily.wave_height_max[i] : maxWave,
+        best: cnt ? Math.round(sum / cnt) : null, peak: peak < 0 ? null : peak, bestH: bestH, rise: rise, set: set
+      });
+    }
+    return out.length ? out : null;
+  }
+  function wmoIcon(code) {
+    if (!ok(code)) return '·';
+    if (code === 0) return '☀️';
+    if (code <= 2) return '🌤️';
+    if (code === 3) return '☁️';
+    if (code <= 48) return '🌫️';
+    if (code <= 55) return '🌦️';
+    if (code <= 65) return '🌧️';
+    if (code <= 77) return '🌨️';
+    if (code <= 82) return '🌦️';
+    if (code <= 86) return '🌨️';
+    return '⛈️';
+  }
+
+  /* ================= (9) الموج + المركب ================= */
+  var anims = [];
+  function visible(sec) { return sec && !sec.hidden && sec.offsetParent !== null; }
+  function loop() {
+    for (var i = 0; i < anims.length; i++) {
+      var a = anims[i];
+      try { if (visible(a.sec)) a.fn(performance.now() / 1000); } catch (e) {}
+    }
+    requestAnimationFrame(loop);
+  }
+  if (!RM) requestAnimationFrame(loop);
+
+  function waveH() {
+    var d = live(), m = (d.marine || {}).current || {}, v = +m.wave_height;
+    return isFinite(v) ? v : 0.5;
+  }
+  function windNow() {
+    var d = live(), c = (d.forecast || {}).current || {}, v = +c.wind_speed_10m;
+    return isFinite(v) ? v : 10;
+  }
+  function boatCanvas(wrap, sec) {
+    var old = wrap.querySelector('canvas');
+    if (old && old.__sy41) return old.__sy41;
+    if (old) old.remove();
+    var cv = document.createElement('canvas');
+    cv.__sy = 1; cv.__sy41 = { sec: sec, wrap: wrap };
+    wrap.appendChild(cv);
+    var ctx = cv.getContext('2d');
+    var wH = waveH(), amp = Math.min(26, 5 + wH * 12);
+    var speed = Math.min(0.05, 0.014 + windNow() / 900);
+    var t0 = Math.random() * 6;
+    function fit() {
+      var r = wrap.getBoundingClientRect();
+      var need = Math.max(1, Math.round(r.width * 2)), needH = Math.max(1, Math.round(r.height * 2));
+      if (Math.abs(cv.width - need) > 2 || Math.abs(cv.height - needH) > 2) { cv.width = need; cv.height = needH; }
+      return r;
+    }
+    function drawBoat(ctx, W, H, ampv, phase) {
+      var bw = Math.min(58, Math.max(38, W * 0.125));
+      var bx = W * 0.62;
+      var baseY = H * 0.58 + Math.sin((bx / (W / 2.6)) + phase) * ampv * 2;
+      var slope = Math.cos((bx / (W / 2.6)) + phase) * ampv * 2 / (W / 2.6);
+      var tilt = Math.max(-0.18, Math.min(0.18, slope * 0.4));
+      ctx.save();
+      ctx.translate(bx, baseY);
+      ctx.rotate(tilt);
+      var s = bw / 60;
+      ctx.scale(s, s);
+      ctx.beginPath();
+      ctx.moveTo(-30, -1); ctx.lineTo(30, -1); ctx.lineTo(21, 10); ctx.lineTo(-21, 10); ctx.closePath();
+      ctx.fillStyle = '#0B2A42'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,210,122,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(2, -1); ctx.lineTo(2, -34); ctx.lineWidth = 1.8; ctx.strokeStyle = '#DCE8F5'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, -32); ctx.lineTo(23, -5); ctx.lineTo(4, -5); ctx.closePath();
+      ctx.fillStyle = 'rgba(255,210,122,.95)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(-11, -8, 3, 0, Math.PI * 2); ctx.fillStyle = '#FFE7B0'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-11, -5); ctx.lineTo(-11, -1); ctx.lineWidth = 1.8; ctx.strokeStyle = '#FFE7B0'; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-11, -6); ctx.lineTo(-24, -22); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(220,232,245,.8)'; ctx.stroke();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.ellipse(bx, baseY + 1.5 * s, bw * 0.6, 2.8 * s, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(127,240,227,.16)'; ctx.fill();
+    }
+    function render(now) {
+      var r = fit(), W = cv.width, H = cv.height;
+      if (W < 2 || H < 2) return;
+      ctx.clearRect(0, 0, W, H);
+      var phase = RM ? 1.2 : (now || 0) * speed + t0;
+      for (var layer = 0; layer < 2; layer++) {
+        ctx.beginPath();
+        var base = H * (0.58 + layer * 0.12);
+        ctx.moveTo(0, H);
+        for (var x = 0; x <= W; x += 6) {
+          var y = base + Math.sin((x / (W / 2.6)) + phase + layer * 1.6) * (amp * (layer ? 0.6 : 1)) * 2;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H); ctx.closePath();
+        ctx.fillStyle = layer ? 'rgba(127,240,227,.20)' : 'rgba(127,240,227,.36)';
+        ctx.fill();
+      }
+      drawBoat(ctx, W, H, amp, phase);
+    }
+    render(RM ? 0 : performance.now() / 1000);
+    return { cv: cv, render: render };
+  }
+
+  function waveCard(sec, en) {
+    var host = cardHost(sec);
+    var w = host.querySelector('.sy-wave-wrap');
+    if (!w) {
+      w = document.createElement('div');
+      w.className = 'sy-wave-wrap';
+      w.innerHTML = '<span class="sy-wave-lbl"></span><canvas></canvas>';
+      var ref = null;
+      if (isPro(sec)) {
+        var tog = proToggle(host);
+        if (tog) ref = nextAfter(tog, host);
+      } else {
+        var sc = host.querySelector('.sy-score-card');
+        if (sc) ref = nextAfter(sc, host);
+      }
+      if (ref && ref.parentNode === host) host.insertBefore(w, ref); else host.insertBefore(w, host.children[1] || null);
+    }
+    var lbl = w.querySelector('.sy-wave-lbl');
+    var h = waveH(), wp = +(((live().marine || {}).current || {}).wave_period);
+    var txt = (en ? 'Sea today · waves ' : 'البحر النهاردة · الموج ') + h.toFixed(1) + (en ? ' m' : ' م');
+    if (isPro(sec) && isFinite(wp)) txt += (en ? ' · ' + Math.round(wp) + ' s' : ' · ' + ar(Math.round(wp)) + ' ث');
+    if (lbl && lbl.textContent !== txt) lbl.textContent = txt;
+    var rec = boatCanvas(w, sec);
+    if (rec && rec.cv) {
+      var known = false;
+      for (var i = 0; i < anims.length; i++) if (anims[i].sec === sec) known = true;
+      if (!known) anims.push({ sec: sec, fn: function () { rec.render(performance.now() / 1000); } });
+    }
+  }
+
+  function proToggle(host) {
+    var tog = null;
+    Array.prototype.forEach.call(host.children, function (c) {
+      if (tog) return;
+      if (c.tagName === 'DIV' && /هاوي/.test(c.textContent || '') && /محترف|Pro/.test(c.textContent || '') && c.querySelector('a,button')) tog = c;
+    });
+    return tog;
+  }
+  function nextAfter(node, host) {
+    var r = node ? node.nextSibling : null;
+    while (r && r.nodeType === 1 && r.classList && (r.classList.contains('sy41-card') || r.classList.contains('sy-wave-wrap'))) r = r.nextSibling;
+    return r || null;
+  }
+
+  /* ================= (6) قوس الشمس ================= */
+  function sunArc(sec, en) {
+    var box = putCard(sec, 'sy41-sun', en, homeAnchor);
+    var p = today(en);
+    if (!p || !p.rise || !p.set) {
+      box.innerHTML = '<div>' + (en ? 'Sun arc' : 'قوس الشمس') + '</div><div class="sy41-empty">' + (en ? 'Sun times are not loaded yet. Pull to refresh.' : 'مواعيد الشمس لسه مجاتش. اعمل تحديث.') + '</div>';
+      return;
+    }
+    var rise = p.rise.getTime(), set = p.set.getTime(), now = Date.now();
+    var t = Math.max(0, Math.min(1, (now - rise) / (set - rise)));
+    var dayLen = (set - rise) / 60000;
+    var leftMin = Math.max(0, Math.round((set - now) / 60000));
+    var leftTxt = leftMin >= 60 ? (Math.floor(leftMin / 60) + (en ? 'h ' : ' س ') + (leftMin % 60) + (en ? 'm' : ' د')) : (leftMin + (en ? ' min' : ' دقيقة'));
+    var cx = 160, cy = 100, rx = 138, ry = 76;
+    var ang = Math.PI * (1 - t);
+    var sx = cx + rx * Math.cos(ang), sy = cy - ry * Math.sin(ang);
+    var day = now >= rise && now <= set;
+    var cap, sub;
+    if (!day) {
+      cap = now < rise ? (en ? 'Sun rises at ' + hhmm(p.rise, en) : 'الشمس هتطلع ' + hhmm(p.rise, false))
+        : (en ? 'Sun set at ' + hhmm(p.set, en) : 'الشمس غابت ' + hhmm(p.set, false));
+      sub = now < rise ? (en ? 'Still night' : 'لسه ليل') : (en ? 'Night now' : 'دلوقتي ليل');
+    } else {
+      cap = en ? leftTxt + ' left to sunset' : 'فاضل ' + leftTxt + ' على الغروب';
+      sub = en ? Math.round(t * 100) + '% of the daylight gone' : 'عدّى ' + ar(Math.round(t * 100)) + '٪ من النهار';
+    }
+    var svg = '<svg class="sy41-arc" viewBox="0 0 320 118" role="img" aria-label="' + (en ? 'Sun position today' : 'مكان الشمس النهاردة') + '">' +
+      '<path d="M22,100 A138,76 0 0 1 298,100" fill="none" stroke="#9FC0CE" stroke-opacity=".38" stroke-width="2" stroke-dasharray="4 6"/>' +
+      '<path d="M22,100 A138,76 0 0 1 298,100" fill="none" stroke="#FFD27A" stroke-width="3.2" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (t * 100).toFixed(2) + ' 100"/>' +
+      '<line x1="14" y1="100" x2="306" y2="100" stroke="#9FC0CE" stroke-opacity=".4" stroke-width="1"/>' +
+      (day ? '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="15" fill="#FFD27A" opacity=".2"/>' +
+        '<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="7.5" fill="#FFD27A"/>' : '') +
+      '<text x="24" y="114" text-anchor="middle" fill="#9FC0CE" font-size="10.5" font-family="Alexandria,sans-serif">' + hhmm(p.rise, en) + '</text>' +
+      '<text x="296" y="114" text-anchor="middle" fill="#9FC0CE" font-size="10.5" font-family="Alexandria,sans-serif">' + hhmm(p.set, en) + '</text>' +
+      '</svg>';
+    box.innerHTML = '<div>' + (en ? 'Sun today' : 'الشمس النهاردة') + '</div>' + svg +
+      '<div class="sy41-kv" style="text-align:center;margin-top:2px"><b style="font-size:12.5px">' + cap + '</b></div>' +
+      (isPro(sec) ? '<div class="sy41-proonly sy41-sub" style="text-align:center">' + sub + ' · ' + (en ? 'day length ' : 'طول النهار ') + Math.floor(dayLen / 60) + (en ? 'h ' : ' س ') + Math.round(dayLen % 60) + (en ? 'm' : ' د') + '</div>' : '');
+  }
+
+  /* ================= (5) حرارة المية والهوا ================= */
+  function tempArc(val, lo, hi, strokeCls, label, en, sub) {
+    var t = Math.max(0, Math.min(1, (val - lo) / (hi - lo)));
+    return '<div><svg viewBox="0 0 120 72" role="img">' +
+      '<path d="M12,62 A48,48 0 0 1 108,62" fill="none" stroke="#9FC0CE" stroke-opacity=".3" stroke-width="8" stroke-linecap="round"/>' +
+      '<path class="' + strokeCls + '" d="M12,62 A48,48 0 0 1 108,62" fill="none" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (t * 100).toFixed(1) + ' 100"/>' +
+      '</svg><b>' + num(val, 0, en) + '°</b><span>' + label + '</span>' +
+      (sub ? '<div class="sy41-sub" style="margin-top:1px">' + sub + '</div>' : '') + '</div>';
+  }
+  function tempGauges(sec, en) {
+    var box = putCard(sec, 'sy41-temps', en, homeAnchor);
+    var p = today(en);
+    if (!p) { box.innerHTML = '<div>' + (en ? 'Water and air' : 'المية والهوا') + '</div><div class="sy41-empty">' + (en ? 'Temperatures are not loaded yet.' : 'الحرارة لسه مجاتش.') + '</div>'; return; }
+    var air = p.cur.temperature_2m, water = p.mcur.sea_surface_temperature;
+    if (!ok(water)) { var mh = p.mh || {}; if (mh.sea_surface_temperature) water = mh.sea_surface_temperature[p.nowH]; }
+    var airCls = !ok(air) ? 'sy41-sgood' : (air >= 32 ? 'sy41-slow' : (air >= 20 ? 'sy41-sgood' : 'sy41-smid'));
+    var wCls = !ok(water) ? 'sy41-smid' : (water >= 30 ? 'sy41-slow' : (water >= 23 ? 'sy41-sgood' : 'sy41-smid'));
+    var airSub = '', wSub = '';
+    if (isPro(sec)) {
+      var tmax = p.daily && p.daily.temperature_2m_max ? p.daily.temperature_2m_max[0] : null;
+      var tmin = p.daily && p.daily.temperature_2m_min ? p.daily.temperature_2m_min[0] : null;
+      if (ok(tmax) && ok(tmin)) airSub = (en ? 'high ' : 'أعلى ') + num(tmax, 0, en) + '° · ' + (en ? 'low ' : 'أقل ') + num(tmin, 0, en) + '°';
+      var wp = +(((live().marine || {}).current || {}).wave_period);
+      if (isFinite(wp)) wSub = (en ? 'period ' : 'مدة الموج ') + num(wp, 0, en) + (en ? ' s' : ' ث');
+    }
+    box.innerHTML = '<div>' + (en ? 'Water and air' : 'حرارة المية والهوا') + '</div>' +
+      '<div class="sy41-temps">' +
+      tempArc(water, 14, 34, wCls, (en ? 'Water' : 'المية'), en, wSub) +
+      tempArc(air, 8, 42, airCls, (en ? 'Air' : 'الهوا'), en, airSub) +
+      '</div>';
+  }
+
+  /* ================= (7) شريط الأسبوع ================= */
+  var weekSel = {}, weekTouched = {};
+  function scoreCls(sc) { return sc >= 70 ? 'sy41-tgood' : (sc >= 45 ? 'sy41-tmid' : 'sy41-tlow'); }
+  function weekStrip(sec, en) {
+    var box = putCard(sec, 'sy41-week', en, homeAnchor);
+    var days = weekDays();
+    if (!days) {
+      box.innerHTML = '<div>' + (en ? 'The week ahead' : 'الأسبوع الجاي') + '</div><div class="sy41-empty">' + (en ? 'Loading the 7-day forecast…' : 'بنجيب توقعات الأسبوع…') + '</div>';
+      fetchWeek(function () { setTimeout(function () { lastSig = null; weekStrip(sec, en); }, 60); });
+      return;
+    }
+    var bestIdx = 0;
+    days.forEach(function (d, i) { if (d.best !== null && (days[bestIdx].best === null || d.best > days[bestIdx].best)) bestIdx = i; });
+    var selKey = 'w' + (en ? 'en' : 'ar');
+    if (!weekTouched[selKey] || weekSel[selKey] === undefined) weekSel[selKey] = bestIdx;
+    var sel = days[weekSel[selKey]] || days[0];
+    var cells = days.map(function (d, i) {
+      var sc = d.best === null ? '—' : num(d.best, 0, en);
+      var cls = 'sy41-day' + (i === bestIdx ? ' best' : '') + (i === weekSel[selKey] ? ' on' : '');
+      var dn = en ? DAYS_SHORT_EN[d.date.getDay()] : DAYS_SHORT[d.date.getDay()];
+      return '<div class="' + cls + '" data-d="' + i + '">' +
+        '<i>' + dn + '</i><em>' + wmoIcon(d.wmo) + '</em>' +
+        '<b class="' + (d.best === null ? '' : scoreCls(d.best)) + '">' + sc + '</b>' +
+        (isPro(sec) ? '<u>' + (ok(d.waveMax) ? num(d.waveMax, 1, en) + (en ? 'm' : 'م') : '—') + '</u>' : '') +
+        '</div>';
+    }).join('');
+    var dtxt = (en ? DAYS_SHORT_EN[sel.date.getDay()] : DAYS_SHORT[sel.date.getDay()]) + ' ' + num(sel.date.getDate(), 0, en) + ' ' + sel.date.toLocaleDateString(en ? 'en-GB' : 'ar-EG', { month: 'long' });
+    var bestTime = sel.bestH === null ? '' : hhmm(sel.date.getFullYear() + '-' + pad2(sel.date.getMonth() + 1) + '-' + pad2(sel.date.getDate()) + 'T' + pad2(sel.bestH) + ':00:00', en);
+    var det = '<div class="sy41-weekdet">' +
+      '<b>' + dtxt + '</b> · ' + (sel.best === null ? '—' : (en ? 'score ' : 'تقييم ') + num(sel.best, 0, en) + (en ? '%' : '٪')) +
+      (bestTime ? ' · ' + (en ? 'best around ' : 'أحسن حوالي ') + bestTime : '') +
+      '<br>' + (en ? 'wind up to ' : 'ريح لحد ') + (ok(sel.wmax) ? num(sel.wmax, 0, en) + (en ? ' km/h' : ' كم/س') : '—') +
+      ' · ' + (en ? 'waves up to ' : 'موج لحد ') + (ok(sel.waveMax) ? num(sel.waveMax, 1, en) + (en ? ' m' : ' م') : '—') +
+      (ok(sel.rain) ? ' · ' + (en ? 'rain ' : 'مطر ') + num(sel.rain, 0, en) + (en ? '%' : '٪') : '') +
+      '</div>';
+    box.innerHTML = '<div>' + (en ? 'The week ahead' : 'الأسبوع الجاي') +
+      (days[bestIdx] && days[bestIdx].best !== null ? '<span style="float:left;font:600 10.5px Alexandria,sans-serif" class="sy41-tgood">' + (en ? 'best: ' : 'أحسن يوم: ') + (en ? DAYS_SHORT_EN[days[bestIdx].date.getDay()] : DAYS_SHORT[days[bestIdx].date.getDay()]) + '</span>' : '') + '</div>' +
+      '<div class="sy41-week">' + cells + '</div>' + det +
+      '<div class="sy41-legend">' + (en ? 'Real 7-day forecast from Open-Meteo. Tap any day.' : 'توقعات حقيقية ٧ أيام من Open-Meteo. دوس على أي يوم.') + '</div>';
+    Array.prototype.forEach.call(box.querySelectorAll('.sy41-day'), function (el) {
+      el.onclick = function () {
+        weekSel[selKey] = +el.getAttribute('data-d');
+        weekTouched[selKey] = 1;
+        lastSig = null;
+        weekStrip(sec, en);
+      };
+    });
+  }
+
+  function homeAnchor(host, sec) {
+    if (isPro(sec)) {
+      var tog = proToggle(host);
+      if (tog) return nextAfter(tog, host);
+    }
+    var wa = host.querySelector('a.sy3-wa');
+    if (wa) return nextAfter(wa, host);
+    var w = host.querySelector('.sy-wave-wrap');
+    if (w) return nextAfter(w, host);
+    return navOf(host);
+  }
+
+  function weatherAnchor(host, sec) {
+    var out = null;
+    Array.prototype.forEach.call(host.children, function (c) {
+      if (out) return;
+      var tx = (c.textContent || '');
+      if (c.tagName === 'DIV' && (/أوقات الصيد/.test(tx) || /best times|fishing times/i.test(tx)) && tx.length < 120) out = c;
+    });
+    return out || navOf(host);
+  }
+
+  /* ================= (2) بوصلة الريح ================= */
+  function compass(sec, en) {
+    var box = putCard(sec, 'sy41-compass', en, weatherAnchor);
+    var d = live(), c = (d.forecast || {}).current || {};
+    var deg = +c.wind_direction_10m, sp = +c.wind_speed_10m, gu = +c.wind_gusts_10m;
+    if (!isFinite(deg)) {
+      box.innerHTML = '<div>' + (en ? 'Wind' : 'الريح') + '</div><div class="sy41-empty">' + (en ? 'Wind data is not loaded yet.' : 'بيانات الريح لسه مجاتش.') + '</div>';
+      return;
+    }
+    var sector = Math.round(((deg % 360) / 45)) % 8;
+    var dname = en ? DIRS8_EN[sector] : DIRS8_AR[sector];
+    var ticks = '';
+    for (var i = 0; i < 16; i++) {
+      var a = i * 22.5 * Math.PI / 180, big = (i % 2 === 0);
+      var x1 = 52 + Math.sin(a) * (big ? 33 : 36), y1 = 52 - Math.cos(a) * (big ? 33 : 36);
+      var x2 = 52 + Math.sin(a) * 40, y2 = 52 - Math.cos(a) * 40;
+      ticks += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#CFE6EE" stroke-opacity="' + (big ? '.6' : '.3') + '" stroke-width="' + (big ? 1.6 : 1) + '"/>';
+    }
+    var card = en ? ['N', 'E', 'S', 'W'] : ['ش', 'ق', 'ج', 'غ'];
+    box.innerHTML = '<div>' + (en ? 'Wind direction' : 'اتجاه الريح') + '</div>' +
+      '<div class="sy41-compass">' +
+      '<svg viewBox="0 0 104 104" role="img" aria-label="' + (en ? 'Wind from ' + dname : 'الريح من ' + dname) + '">' +
+      '<circle cx="52" cy="52" r="44" fill="rgba(4,18,34,.45)" stroke="#9FC0CE" stroke-opacity=".4" stroke-width="1.2"/>' + ticks +
+      '<text x="52" y="17" text-anchor="middle" fill="#CFE6EE" font-size="9.5" font-family="Alexandria,sans-serif">' + card[0] + '</text>' +
+      '<text x="93" y="55.5" text-anchor="middle" fill="#CFE6EE" font-size="9.5" font-family="Alexandria,sans-serif">' + card[1] + '</text>' +
+      '<text x="52" y="97" text-anchor="middle" fill="#CFE6EE" font-size="9.5" font-family="Alexandria,sans-serif">' + card[2] + '</text>' +
+      '<text x="11" y="55.5" text-anchor="middle" fill="#CFE6EE" font-size="9.5" font-family="Alexandria,sans-serif">' + card[3] + '</text>' +
+      '<g class="sy41-needle" transform="rotate(0 52 52)">' +
+      '<path class="sy41-fgood" d="M52,14 L58,34 L52,30 L46,34 Z"/>' +
+      '<line x1="52" y1="30" x2="52" y2="52" stroke="#CFE6EE" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>' +
+      '</g>' +
+      '<circle cx="52" cy="52" r="3.6" fill="#0B2A42" stroke="#CFE6EE" stroke-opacity=".8" stroke-width="1.2"/>' +
+      '</svg>' +
+      '<div class="sy41-cinfo">' +
+      '<div class="sy41-big">' + (isFinite(sp) ? num(sp, 0, en) : '—') + '<small>' + (en ? 'km/h' : 'كم/س') + '</small></div>' +
+      '<div class="sy41-kv">' + (en ? 'from ' : 'جاية من ') + '<b>' + dname + '</b>' + (isPro(sec) ? ' · <b>' + num(deg, 0, en) + '°</b>' : '') + '</div>' +
+      (isPro(sec) && isFinite(gu) ? '<div class="sy41-kv">' + (en ? 'gusts ' : 'هبات ') + '<b>' + num(gu, 0, en) + (en ? ' km/h' : ' كم/س') + '</b></div>' : '') +
+      '</div></div>' +
+      '<div class="sy41-legend">' + (en ? 'Arrow points to where the wind comes from.' : 'السهم بيشاور على الجهة اللي الريح جاية منها.') + '</div>';
+    var g = box.querySelector('.sy41-needle');
+    if (g) {
+      var target = deg;
+      if (RM) g.setAttribute('transform', 'rotate(' + target + ' 52 52)');
+      else {
+        var t0 = performance.now(), dur = 800;
+        var step = function (now) {
+          var p = Math.min(1, (now - t0) / dur);
+          var v = target * (1 - Math.pow(1 - p, 3));
+          g.setAttribute('transform', 'rotate(' + v.toFixed(1) + ' 52 52)');
+          if (p < 1 && g.isConnected) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+  }
+
+  /* ================= (3) مقياس الضغط ================= */
+  function pressureGauge(sec, en) {
+    var box = putCard(sec, 'sy41-press', en, weatherAnchor);
+    var p = today(en);
+    var cur = p && p.cur ? +p.cur.surface_pressure : null;
+    if (!isFinite(cur)) { box.innerHTML = '<div>' + (en ? 'Pressure' : 'الضغط') + '</div><div class="sy41-empty">' + (en ? 'Pressure is not loaded yet.' : 'الضغط لسه مجاش.') + '</div>'; return; }
+    var rows = p.rows, nowH = p.nowH;
+    var prev = null;
+    for (var i = 0; i < rows.length; i++) if (rows[i].h === nowH - 3) prev = rows[i].press;
+    var delta = (prev !== null && isFinite(prev)) ? (cur - prev) : null;
+    var trend = delta === null ? 0 : (delta > 0.8 ? 1 : (delta < -0.8 ? -1 : 0));
+    var cls = trend > 0 ? 'sy41-sgood' : (trend < 0 ? 'sy41-slow' : 'sy41-smid');
+    var tcls = trend > 0 ? 'sy41-tgood' : (trend < 0 ? 'sy41-tlow' : 'sy41-tmid');
+    var word = en ? (trend > 0 ? 'Rising' : (trend < 0 ? 'Falling' : 'Steady')) : (trend > 0 ? 'بيطلع' : (trend < 0 ? 'بينزل' : 'ثابت'));
+    var arrow = trend > 0 ? '↑' : (trend < 0 ? '↓' : '→');
+    var lo = 975, hi = 1040;
+    var t = Math.max(0, Math.min(1, (cur - lo) / (hi - lo)));
+    var ang = Math.PI * (1 - t);
+    var cx = 120, cy = 96, r = 78;
+    var nx = cx + r * Math.cos(ang), ny = cy - r * Math.sin(ang);
+    var ticks = '';
+    [980, 1000, 1020, 1040].forEach(function (v) {
+      var tt = (v - lo) / (hi - lo), aa = Math.PI * (1 - tt);
+      var x1 = cx + (r - 11) * Math.cos(aa), y1 = cy - (r - 11) * Math.sin(aa);
+      var x2 = cx + (r - 1) * Math.cos(aa), y2 = cy - (r - 1) * Math.sin(aa);
+      var lx = cx + (r - 22) * Math.cos(aa), ly = cy - (r - 22) * Math.sin(aa);
+      ticks += '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#9FC0CE" stroke-opacity=".55" stroke-width="1.3"/>' +
+        '<text x="' + lx.toFixed(1) + '" y="' + (ly + 3).toFixed(1) + '" text-anchor="middle" fill="#8FB2C2" font-size="8" font-family="Alexandria,sans-serif">' + num(v, 0, en) + '</text>';
+    });
+    box.innerHTML = '<div>' + (en ? 'Pressure' : 'الضغط الجوي') + '</div>' +
+      '<div class="sy41-press"><svg viewBox="0 0 240 138" role="img" aria-label="' + (en ? 'Pressure now' : 'الضغط دلوقتي') + '">' +
+      '<path d="M38,96 A82,82 0 0 1 202,96" fill="none" stroke="#9FC0CE" stroke-opacity=".28" stroke-width="9" stroke-linecap="round"/>' +
+      '<path class="' + cls + '" d="M38,96 A82,82 0 0 1 202,96" fill="none" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="' + (t * 100).toFixed(1) + ' 100" opacity=".9"/>' +
+      ticks +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#E8F1F6" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="4.4" fill="#0B2A42" stroke="#CFE6EE" stroke-width="1.4"/>' +
+      '<text x="120" y="122" text-anchor="middle" fill="#fff" font-size="20" font-weight="700" font-family="Alexandria,sans-serif">' + num(cur, 0, en) + '</text>' +
+      '<text x="120" y="135" text-anchor="middle" fill="#9FC0CE" font-size="8.5" font-family="Alexandria,sans-serif">hPa</text>' +
+      '</svg>' +
+      '<div><span class="sy41-trend ' + tcls + '" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07)">' + arrow + ' ' + word + '</span></div>' +
+      (isPro(sec) && delta !== null ? '<div class="sy41-sub">' + (delta > 0 ? '+' : (delta < 0 ? '−' : '')) + num(Math.abs(delta), 1, en) + (en ? ' hPa in 3 hours' : ' ملليبار في ٣ ساعات') + '</div>' : '') +
+      '</div>' +
+      '<div class="sy41-legend">' + (en ? 'Falling pressure usually means the weather is turning.' : 'الضغط لما بينزل عادةً معناه الجو بيتقلب.') + '</div>';
+  }
+
+  /* ================= (4) شريط الساعات ================= */
+  var hourSel = {};
+  function hourCls(sc) { return sc >= 70 ? 'sy41-good' : (sc >= 45 ? 'sy41-mid' : 'sy41-low'); }
+  function hourlyBar(sec, en) {
+    var box = putCard(sec, 'sy41-hours', en, weatherAnchor);
+    var p = today(en);
+    if (!p) { box.innerHTML = '<div>' + (en ? 'Hour by hour' : 'الساعة بساعة') + '</div><div class="sy41-empty">' + (en ? 'Hourly data is not loaded yet.' : 'بيانات الساعات لسه مجاتش.') + '</div>'; return; }
+    var key = 'h' + (en ? 'en' : 'ar');
+    var rows = p.rows;
+    if (hourSel[key] === undefined) hourSel[key] = p.nowH;
+    var cells = rows.map(function (r) {
+      var isNow = r.h === p.nowH;
+      var on = r.h === hourSel[key];
+      var hgt = Math.max(5, Math.round(r.sc * 0.34));
+      return '<div class="sy41-hr' + (on ? ' on' : '') + (isNow ? ' now' : '') + '" data-h="' + r.h + '">' +
+        '<u>' + num(r.sc, 0, en) + '</u>' +
+        '<div class="sy41-bar"><i class="' + hourCls(r.sc) + '" style="height:' + hgt + 'px"></i></div>' +
+        '<i class="sy41-h">' + (en ? pad2(r.h) : ar(pad2(r.h))) + '</i>' +
+        '</div>';
+    }).join('');
+    var r0 = rows.filter(function (r) { return r.h === hourSel[key]; })[0] || rows[0];
+    var det = '<b>' + hhmm(r0.iso, en) + '</b> · ' + (en ? 'score ' : 'تقييم ') + '<b class="' + scoreCls(r0.sc) + '">' + num(r0.sc, 0, en) + (en ? '%' : '٪') + '</b>' +
+      '<div class="sy41-g">' +
+      '<span>' + (en ? 'wind ' : 'ريح ') + '<b>' + num(r0.wind, 0, en) + (en ? ' km/h' : ' كم/س') + '</b></span>' +
+      '<span>' + (en ? 'waves ' : 'موج ') + '<b>' + num(r0.wave, 1, en) + (en ? ' m' : ' م') + '</b></span>' +
+      '<span>' + (en ? 'temp ' : 'حرارة ') + '<b>' + num(r0.temp, 0, en) + '°</b></span>' +
+      '<span>' + (en ? 'pressure ' : 'ضغط ') + '<b>' + num(r0.press, 0, en) + '</b></span>' +
+      '<span>' + (r0.tide > 0 ? (en ? 'tide rising' : 'المد بيطلع') : (r0.tide < 0 ? (en ? 'tide falling' : 'الجزر بينزل') : (en ? 'tide steady' : 'المد ثابت'))) + '</span>' +
+      (r0.wmo !== null ? '<span>' + wmoIcon(r0.wmo) + '</span>' : '') +
+      '</div>';
+    box.innerHTML = '<div>' + (en ? 'Every hour today' : 'كل ساعة النهاردة') + '<span style="float:left;font:300 10px Alexandria,sans-serif;color:#9FC0CE">' + (en ? 'tap an hour' : 'دوس على أي ساعة') + '</span></div>' +
+      '<div class="sy41-hours">' + cells + '</div>' +
+      '<div class="sy41-hdet on">' + det + '</div>' +
+      '<div class="sy41-legend">' + (en ? 'Bar height = the score for that hour, same maths as the % on Home.' : 'طول الشرطة = تقييم الساعة، بنفس حساب النسبة اللي في الرئيسية.') + '</div>';
+    Array.prototype.forEach.call(box.querySelectorAll('.sy41-hr'), function (el) {
+      el.onclick = function () { hourSel[key] = +el.getAttribute('data-h'); lastSig = null; hourlyBar(sec, en); };
+    });
+  }
+
+  /* ---------- رسم مؤجل لحد ما الكارت يبان ---------- */
+  var pendingDraw = [];
+  function drawWhenReady(cv, fn) { cv.__draw = fn; if (pendingDraw.indexOf(cv) < 0) pendingDraw.push(cv); }
+  setInterval(function () {
+    /* كروتنا لازم تفضل ظاهرة — طبقات التطبيق بتخفي أي div فيه اسم سمكة */
+    var mine = document.querySelectorAll('.sy41-card');
+    for (var mi = 0; mi < mine.length; mi++) {
+      if (getComputedStyle(mine[mi]).display === 'none') mine[mi].style.setProperty('display', 'block', 'important');
+    }
+    /* مساحة تحت المحتوى عشان آخر كارت ميتغطاش بالبار السفلي */
+    var scr = document.querySelectorAll('#stage section:not([hidden]) > div[dir]');
+    for (var si = 0; si < scr.length; si++) {
+      var pb = parseFloat(getComputedStyle(scr[si]).paddingBottom) || 0;
+      if (pb < 100) scr[si].style.setProperty('padding-bottom', '104px', 'important');
+    }
+    for (var i = pendingDraw.length - 1; i >= 0; i--) {
+      var cv = pendingDraw[i];
+      if (!cv.isConnected) { pendingDraw.splice(i, 1); continue; }
+      if (cv.clientWidth > 4 && cv.clientHeight > 4) {
+        var f = cv.__draw; pendingDraw.splice(i, 1);
+        try { f(cv.clientWidth, cv.clientHeight); } catch (e) {}
+      }
+    }
+  }, 220);
+
+  /* ================= (1) منحنى المد ================= */
+  function tideAnchor(host, sec) {
+    var out = null;
+    Array.prototype.forEach.call(host.children, function (c) {
+      if (out) return;
+      if (c.tagName === 'DIV' && /الجزر الجاي|next low/i.test(c.textContent || '') && (c.textContent || '').length < 90) out = c;
+    });
+    if (out) return out.nextSibling;
+    return navOf(host);
+  }
+  function tideCurve(sec, en) {
+    var box = putCard(sec, 'sy41-tide', en, tideAnchor);
+    var p = today(en);
+    if (!p) {
+      box.innerHTML = '<div>' + (en ? 'Tide today' : 'المد النهاردة') + '</div><div class="sy41-empty">' + (en ? 'Tide data is not loaded yet.' : 'بيانات المد لسه مجاتش.') + '</div>';
+      return;
+    }
+    var pts = p.rows.filter(function (r) { return ok(r.sea); }).map(function (r) { return { h: r.h, v: r.sea }; });
+    if (pts.length < 6) {
+      box.innerHTML = '<div>' + (en ? 'Tide today' : 'المد النهاردة') + '</div><div class="sy41-empty">' + (en ? 'Open-Meteo has no sea-level values for this point today.' : 'مفيش قياسات مد متاحة للمكان ده النهاردة من Open-Meteo.') + '</div>';
+      return;
+    }
+    var mn = Math.min.apply(null, pts.map(function (x) { return x.v; }));
+    var mx = Math.max.apply(null, pts.map(function (x) { return x.v; }));
+    var hi = pts.filter(function (x) { return x.v === mx; })[0];
+    var lo = pts.filter(function (x) { return x.v === mn; })[0];
+    var dayIso = p.rows[0].iso.replace(/T\d\d:.*/, 'T');
+    box.innerHTML = '<div>' + (en ? 'Tide today' : 'المد النهاردة') + '<span style="float:left;font:300 10px Alexandria,sans-serif;color:#9FC0CE">' + (en ? 'sea level, m' : 'منسوب البحر بالمتر') + '</span></div>' +
+      '<canvas class="sy41-tide" style="height:128px"></canvas>' +
+      '<div class="sy41-weekdet" style="margin-top:8px;display:flex;justify-content:space-between;gap:8px;text-align:center">' +
+      '<span>' + (en ? 'High ' : 'أعلى مد ') + '<b>' + num(mx, 2, en) + (en ? ' m' : ' م') + '</b><br>' + hhmm(dayIso + pad2(hi.h) + ':00:00', en) + '</span>' +
+      '<span>' + (en ? 'Low ' : 'أقل جزر ') + '<b>' + num(mn, 2, en) + (en ? ' m' : ' م') + '</b><br>' + hhmm(dayIso + pad2(lo.h) + ':00:00', en) + '</span>' +
+      '</div>' +
+      (isPro(sec) ? '<div class="sy41-proonly sy41-sub" style="text-align:center">' + (en ? 'Range today ' : 'فرق المد والجزر النهاردة ') + num(mx - mn, 2, en) + (en ? ' m' : ' م') + '</div>' : '');
+    var cv = box.querySelector('canvas');
+    if (!cv) return;
+    var draw = function (W, H) {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      var ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      var padL = 30, padR = 8, padT = 12, padB = 18;
+      var w = W - padL - padR, h = H - padT - padB;
+      var span = Math.max(0.05, mx - mn);
+      var X = function (hr) { return padL + (hr / 23) * w; };
+      var Y = function (v) { return padT + h - ((v - mn) / span) * h; };
+      ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1;
+      [0, .5, 1].forEach(function (f) {
+        var y = padT + h * f;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      });
+      ctx.fillStyle = '#8FB2C2'; ctx.font = '8.5px Alexandria,sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(num(mx, 2, en), padL - 4, padT + 4);
+      ctx.fillText(num(mn, 2, en), padL - 4, padT + h + 2);
+      var grd = ctx.createLinearGradient(0, padT, 0, padT + h);
+      grd.addColorStop(0, 'rgba(127,240,227,.4)');
+      grd.addColorStop(1, 'rgba(127,240,227,.04)');
+      ctx.beginPath();
+      ctx.moveTo(X(pts[0].h), Y(pts[0].v));
+      for (var i = 1; i < pts.length; i++) {
+        var x0 = X(pts[i - 1].h), y0 = Y(pts[i - 1].v), x1 = X(pts[i].h), y1 = Y(pts[i].v), mxp = (x0 + x1) / 2;
+        ctx.bezierCurveTo(mxp, y0, mxp, y1, x1, y1);
+      }
+      ctx.lineTo(X(pts[pts.length - 1].h), padT + h);
+      ctx.lineTo(X(pts[0].h), padT + h);
+      ctx.closePath(); ctx.fillStyle = grd; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(X(pts[0].h), Y(pts[0].v));
+      for (var j = 1; j < pts.length; j++) {
+        var a0 = X(pts[j - 1].h), b0 = Y(pts[j - 1].v), a1 = X(pts[j].h), b1 = Y(pts[j].v), m2 = (a0 + a1) / 2;
+        ctx.bezierCurveTo(m2, b0, m2, b1, a1, b1);
+      }
+      ctx.strokeStyle = '#7FF0E3'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+      var nowF = new Date().getHours() + new Date().getMinutes() / 60;
+      if (nowF <= 23) {
+        var nv = pts[0].v;
+        for (var k = 1; k < pts.length; k++) {
+          if (pts[k - 1].h <= nowF && pts[k].h >= nowF) {
+            var f2 = (nowF - pts[k - 1].h) / (pts[k].h - pts[k - 1].h);
+            nv = pts[k - 1].v + (pts[k].v - pts[k - 1].v) * f2;
+          }
+        }
+        var nx = X(nowF), ny = Y(nv);
+        ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(255,210,122,.85)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(nx, padT); ctx.lineTo(nx, padT + h); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(nx, ny, 4.2, 0, Math.PI * 2); ctx.fillStyle = '#FFD27A'; ctx.fill();
+        ctx.strokeStyle = 'rgba(4,18,34,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      [[hi, mx], [lo, mn]].forEach(function (pt) {
+        ctx.beginPath(); ctx.arc(X(pt[0].h), Y(pt[1]), 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff'; ctx.fill();
+      });
+      ctx.fillStyle = '#8FB2C2'; ctx.font = '9px Alexandria,sans-serif'; ctx.textAlign = 'center';
+      var labels = en ? ['12a', '6a', '12p', '6p', '11p'] : ['١٢ص', '٦ص', '١٢م', '٦م', '١١م'];
+      [0, 6, 12, 18, 23].forEach(function (hr, idx) {
+        ctx.fillText(labels[idx], Math.max(14, Math.min(W - 12, X(hr))), H - 4);
+      });
+    };
+    drawWhenReady(cv, draw);
+    cv.__redraw = draw;
+  }
+
+  /* ================= (10) خريطة الريح والموج ================= */
+  var mapLayer = { ar: 'wind', en: 'wind' };
+  function proj(lat, lon, z) {
+    var s = 256 * Math.pow(2, z);
+    return { x: (lon + 180) / 360 * s, y: (1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * s };
+  }
+  function ramp(f) {
+    var stops = [[0, [43, 217, 200]], [0.45, [79, 195, 247]], [0.75, [255, 158, 128]], [1, [255, 77, 77]]];
+    f = Math.max(0, Math.min(1, f));
+    for (var i = 1; i < stops.length; i++) {
+      if (f <= stops[i][0]) {
+        var a = stops[i - 1], b = stops[i], t = (f - a[0]) / (b[0] - a[0] || 1);
+        return [Math.round(a[1][0] + (b[1][0] - a[1][0]) * t), Math.round(a[1][1] + (b[1][1] - a[1][1]) * t), Math.round(a[1][2] + (b[1][2] - a[1][2]) * t)];
+      }
+    }
+    return stops[stops.length - 1][1];
+  }
+  function fetchGrid(cb) {
+    var p = loc(); if (!p) { if (cb) cb(); return; }
+    if (fresh(GR_KEY, 3 * 3600e3)) { if (cb) cb(); return; }
+    if (grBusy) return;
+    grBusy = true;
+    var N = 7, sp = 0.02, la = [], lo = [];
+    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+      la.push((p.lat + (3 - i) * sp).toFixed(4));
+      lo.push((p.lon + (j - 3) * sp).toFixed(4));
+    }
+    var u1 = 'https://api.open-meteo.com/v1/forecast?latitude=' + la.join(',') + '&longitude=' + lo.join(',') + '&current=wind_speed_10m,wind_direction_10m&timezone=auto';
+    var u2 = 'https://marine-api.open-meteo.com/v1/marine?latitude=' + la.join(',') + '&longitude=' + lo.join(',') + '&current=wave_height,wave_direction&timezone=auto';
+    Promise.all([jget(u1), jget(u2)]).then(function (res) {
+      grBusy = false;
+      if (!res[0]) return;
+      var w = [], wd = [], wv = [], vd = [];
+      (Array.isArray(res[0]) ? res[0] : [res[0]]).forEach(function (o) { var cu = (o || {}).current || {}; w.push(nz(cu.wind_speed_10m)); wd.push(nz(cu.wind_direction_10m)); });
+      var a2 = res[1] ? (Array.isArray(res[1]) ? res[1] : [res[1]]) : [];
+      for (var i = 0; i < N * N; i++) {
+        var cu2 = a2[i] ? (a2[i].current || {}) : {};
+        wv.push(nz(cu2.wave_height)); vd.push(nz(cu2.wave_direction));
+      }
+      if (w.length < 4) return;
+      put(GR_KEY, { at: Date.now(), lat: p.lat, lon: p.lon, N: N, sp: sp, wind: w, windDir: wd, wave: wv, waveDir: vd });
+      if (cb) cb();
+    }).catch(function () { grBusy = false; });
+  }
+  function mapAnchor(host, sec) {
+    var saved = null;
+    Array.prototype.forEach.call(host.children, function (c) {
+      if (saved) return;
+      if (c.tagName === 'DIV' && /أماكن محفوظة|saved spots/i.test(c.textContent || '') && (c.textContent || '').length < 60) saved = c;
+    });
+    if (saved) return saved.nextSibling;
+    return navOf(host);
+  }
+  function mapCard(sec, en) {
+    var box = putCard(sec, 'sy41-map', en, mapAnchor);
+    /* شيل خريطة التطبيق القديمة اللي كانت بترسم فوق الصفحة كلها */
+    var strays = sec.querySelectorAll('.sy3-tile');
+    for (var si = 0; si < strays.length; si++) {
+      var par = strays[si].parentElement;
+      if (par && !(par.closest && par.closest('.sy41-card'))) {
+        Array.prototype.forEach.call(par.querySelectorAll('.sy3-tile,.sy3-me,.sy3-pin,.sy3-attr'), function (nd) { nd.remove(); });
+      }
+    }
+    var host0 = cardHost(sec);
+    Array.prototype.forEach.call(host0.children, function (c) {
+      if (c.tagName === 'DIV' && c !== box && !(c.textContent || '').trim() && c.querySelector('img[data-img]') && !c.querySelector('.sy41-card')) {
+        c.style.setProperty('display', 'none', 'important');
+      }
+    });
+    var p = loc();
+    if (!p) {
+      box.innerHTML = '<div>' + (en ? 'Wind and waves around you' : 'الريح والموج حواليك') + '</div><div class="sy41-empty">' + (en ? 'Turn on location to draw the map.' : 'شغّل الموقع عشان نرسم الخريطة.') + '</div>';
+      return;
+    }
+    if (!box.querySelector('.sy41-mapcard')) {
+      box.innerHTML = '<div>' + (en ? 'Wind and waves around you' : 'الريح والموج حواليك') + '</div>' +
+        '<div class="sy41-mapcard"><div class="sy41-tiles"></div><canvas></canvas>' +
+        '<div class="sy41-me"></div>' +
+        '<div class="sy41-mapchips"><button class="sy41-chip" data-l="wind">' + (en ? 'Wind' : 'الريح') + '</button>' +
+        '<button class="sy41-chip" data-l="wave">' + (en ? 'Waves' : 'الموج') + '</button></div>' +
+        '<div class="sy41-mapleg"><span class="sy41-lmin">—</span><i></i><span class="sy41-lmax">—</span></div>' +
+        '<div class="sy41-attr">© OpenStreetMap</div></div>' +
+        '<div class="sy41-legend">' + (en ? 'Real wind and wave values on a 7×7 grid around you, from Open-Meteo.' : 'قيم ريح وموج حقيقية على شبكة ٧×٧ حواليك من Open-Meteo.') + '</div>';
+      Array.prototype.forEach.call(box.querySelectorAll('.sy41-chip'), function (b) {
+        b.onclick = function (ev) {
+          ev.stopPropagation();
+          mapLayer[en ? 'en' : 'ar'] = b.getAttribute('data-l');
+          lastSig = null;
+          mapCard(sec, en);
+        };
+      });
+    }
+    var layer = mapLayer[en ? 'en' : 'ar'];
+    Array.prototype.forEach.call(box.querySelectorAll('.sy41-chip'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-l') === layer);
+    });
+    var frame = box.querySelector('.sy41-mapcard');
+    if (frame) { frame.style.setProperty('position', 'relative'); frame.style.setProperty('min-height', '200px', 'important'); }
+    var cv = box.querySelector('canvas');
+    var z = 12;
+    function layout(W, H) {
+      if (!W || !H) return;
+      var c0 = proj(p.lat, p.lon, z), left0 = c0.x - W / 2, top0 = c0.y - H / 2;
+      var n = Math.pow(2, z), html = '';
+      for (var tx = Math.floor(left0 / 256) - 1; tx <= Math.floor((left0 + W) / 256) + 1; tx++)
+        for (var ty = Math.floor(top0 / 256) - 1; ty <= Math.floor((top0 + H) / 256) + 1; ty++)
+          html += '<img class="sy41-tile" alt="" src="https://tile.openstreetmap.org/' + z + '/' + (((tx % n) + n) % n) + '/' + ty + '.png" style="left:' + (tx * 256 - left0) + 'px;top:' + (ty * 256 - top0) + 'px">';
+      var tiles = frame.querySelector('.sy41-tiles');
+      if (tiles && tiles.getAttribute('data-k') !== W + 'x' + H) { tiles.setAttribute('data-k', W + 'x' + H); tiles.innerHTML = html; }
+      var me = frame.querySelector('.sy41-me');
+      if (me) { me.style.left = (c0.x - left0) + 'px'; me.style.top = (c0.y - top0) + 'px'; }
+      var olds = frame.querySelectorAll('.sy41-pin');
+      for (var oi = 0; oi < olds.length; oi++) olds[oi].remove();
+      var spots = ls('sayyad_saved_spots_v', []);
+      if (Array.isArray(spots)) spots.forEach(function (s, idx) {
+        if (!s || !isFinite(s.lat) || !isFinite(s.lon)) return;
+        var q = proj(s.lat, s.lon, z), x = q.x - left0, y = q.y - top0;
+        if (x < -10 || x > W + 10 || y < -10 || y > H + 10) return;
+        var pin = document.createElement('div');
+        pin.className = 'sy41-pin'; pin.textContent = ar(idx + 1);
+        pin.style.left = x + 'px'; pin.style.top = y + 'px';
+        frame.appendChild(pin);
+      });
+    }
+    var g = fresh(GR_KEY, 24 * 3600e3);
+    var leg = box.querySelector('.sy41-mapleg');
+    if (!g) {
+      if (leg) leg.innerHTML = '<span>' + (en ? 'loading…' : 'بنجيب البيانات…') + '</span>';
+      fetchGrid(function () { setTimeout(function () { lastSig = null; mapCard(sec, en); }, 60); });
+    }
+    var vals = g ? (layer === 'wave' ? g.wave : g.wind) : null;
+    var good = vals ? vals.filter(function (v) { return ok(v); }) : [];
+    if (g && !good.length && leg) leg.innerHTML = '<span>' + (en ? 'no values here' : 'مفيش قيم هنا') + '</span>';
+    var vmin = good.length ? Math.min.apply(null, good) : 0, vmax = good.length ? Math.max.apply(null, good) : 1;
+    if (g && good.length && leg) leg.innerHTML = '<span class="sy41-lmin">' + num(vmin, layer === 'wave' ? 1 : 0, en) + '</span><i></i><span class="sy41-lmax">' + num(vmax, layer === 'wave' ? 1 : 0, en) + (layer === 'wave' ? (en ? 'm' : 'م') : (en ? 'km/h' : 'كم/س')) + '</span>';
+    var draw = function (W, H) {
+      layout(W, H);
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      var ctx = cv.getContext('2d');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (!g || !good.length) return;
+      var N = g.N, sp = g.sp;
+      var off = document.createElement('canvas');
+      off.width = N; off.height = N;
+      var octx = off.getContext('2d');
+      var mean = good.reduce(function (a, b) { return a + b; }, 0) / good.length;
+      var pad = layer === 'wave' ? 0.35 : 4;
+      var lo2 = Math.min(vmin, mean - pad), hi2 = Math.max(vmax, mean + pad);
+      if (hi2 - lo2 < 0.01) { lo2 = 0; hi2 = 1; }
+      for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+        var v = vals[i * N + j];
+        if (!ok(v)) continue;
+        var rgb = ramp((v - lo2) / (hi2 - lo2 || 1));
+        octx.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
+        octx.fillRect(j, i, 1, 1);
+      }
+      var latTop = p.lat + (N - 1) / 2 * sp, lonLeft = p.lon - (N - 1) / 2 * sp;
+      var c0 = proj(p.lat, p.lon, z), left = c0.x - W / 2, top = c0.y - H / 2;
+      var tl = proj(latTop + sp / 2, lonLeft - sp / 2, z);
+      var br = proj(latTop - (N - 1) * sp - sp / 2, lonLeft + (N - 1) * sp + sp / 2, z);
+      ctx.imageSmoothingEnabled = true;
+      if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+      ctx.globalAlpha = 0.8;
+      ctx.drawImage(off, (tl.x - left) * dpr, (tl.y - top) * dpr, (br.x - tl.x) * dpr, (br.y - tl.y) * dpr);
+    };
+    drawWhenReady(cv, draw);
+    cv.__redraw = draw;
+  }
+
+  /* ================= (8) رسم الصيدات ================= */
+  function logAnchor(host, sec) {
+    var add = host.querySelector('.sy3-add');
+    if (add && add.parentNode === host) return add.nextSibling;
+    var log = host.querySelector('.sy3-log');
+    if (log) return log.nextSibling;
+    return navOf(host);
+  }
+  function catchesChart(sec, en) {
+    var box = putCard(sec, 'sy41-catch', en, logAnchor);
+    var list = ls('sayyad_catches_v', []);
+    if (!Array.isArray(list)) list = [];
+    list = list.filter(function (c) { return c && isFinite(+c.at); });
+    var weeks = 8, now = new Date();
+    var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    monday.setHours(0, 0, 0, 0);
+    var buckets = [];
+    for (var i = weeks - 1; i >= 0; i--) buckets.push({ start: new Date(monday.getTime() - i * 7 * 864e5), n: 0, w: 0 });
+    list.forEach(function (c) {
+      var t = new Date(+c.at).getTime();
+      for (var b = 0; b < buckets.length; b++) {
+        var s = buckets[b].start.getTime();
+        if (t >= s && t < s + 7 * 864e5) { buckets[b].n++; buckets[b].w += (+c.w || 0); }
+      }
+    });
+    var total = buckets.reduce(function (a, b) { return a + b.n; }, 0);
+    var totalW = buckets.reduce(function (a, b) { return a + b.w; }, 0);
+    if (!list.length) {
+      box.innerHTML = '<div>' + (en ? 'Your catches, week by week' : 'صيداتك أسبوع بأسبوع') + '</div>' +
+        '<div class="sy41-empty">' + (en ? 'No catches saved yet. Log your first catch and the chart builds itself from your own records.' : 'لسه مفيش صيدات محفوظة. سجّل أول صيدة والرسم هيتعمل لوحده من صيداتك.') + '</div>';
+      return;
+    }
+    var maxW0 = 0, maxFish = '', byFish = {};
+    list.forEach(function (c) {
+      var w = +c.w || 0;
+      if (w > maxW0) { maxW0 = w; maxFish = (c.fish || '').trim(); }
+      var f = (c.fish || '').trim();
+      if (f) byFish[f] = (byFish[f] || 0) + 1;
+    });
+    var bg = ['<span class="sy41-badge">' + (en ? 'First catch' : 'أول صيدة') + '</span>'];
+    Object.keys(byFish).forEach(function (f) { if (byFish[f] >= 2) bg.push('<span class="sy41-badge">' + esc(f) + ' ×' + num(byFish[f], 0, en) + '</span>'); });
+    if (maxW0 > 0) bg.push('<span class="sy41-badge">' + (en ? 'Heaviest ' : 'أكبر وزن ') + num(maxW0, 1, en) + (en ? ' kg' : ' كجم') + (maxFish ? ' · ' + esc(maxFish) : '') + '</span>');
+    bg.push('<span class="sy41-badge">' + (en ? list.length + ' catches' : ar(list.length) + ' صيدات') + '</span>');
+    var badgesHtml = '<div class="sy41-badges" style="margin:0 0 8px">' + bg.slice(0, 4).join('') + '</div>';
+    var maxN = Math.max.apply(null, buckets.map(function (b) { return b.n; }).concat([1]));
+    var maxW = Math.max.apply(null, buckets.map(function (b) { return b.w; }).concat([0.001]));
+    var cells = buckets.map(function (b) {
+      var hn = b.n ? Math.max(4, Math.round((b.n / maxN) * 60)) : 2;
+      var hw = b.w ? Math.max(3, Math.round((b.w / maxW) * 42)) : 0;
+      var lab = (en ? (b.start.getMonth() + 1) : ar(b.start.getMonth() + 1)) + '/' + (en ? b.start.getDate() : ar(b.start.getDate()));
+      return '<div>' +
+        (b.n ? '<u style="color:#E8EEF5;font-weight:600;margin-bottom:2px">' + num(b.n, 0, en) + '</u>' : '') +
+        '<i class="sy41-good" style="height:' + hn + 'px"></i>' +
+        (isPro(sec) && b.w ? '<i class="sy41-mid" style="height:' + hw + 'px;margin-top:2px"></i>' : '') +
+        '<u>' + lab + '</u></div>';
+    }).join('');
+    box.innerHTML = '<div>' + (en ? 'Your catches, week by week' : 'صيداتك أسبوع بأسبوع') +
+      '<span class="sy41-tgood" style="float:left;font:600 10.5px Alexandria,sans-serif">' + (en ? total + ' in 8 weeks' : ar(total) + ' في ٨ أسابيع') + '</span></div>' +
+      badgesHtml +
+      '<div class="sy41-chart">' + cells + '</div>' +
+      '<div class="sy41-legend">' + (en ? 'Only your saved catches.' : 'من صيداتك المحفوظة بس.') +
+      (isPro(sec) ? (en ? ' Teal = count, blue = total weight (' + totalW.toFixed(1) + ' kg).' : ' الأخضر عدد الصيدات، الأزرق مجموع الوزن (' + ar(totalW.toFixed(1)) + ' كجم).') : '') + '</div>';
+  }
+
+  /* ================= التجميع والتشغيل ================= */
+  function dataSig() {
+    var d = live(), l = loc();
+    return (d.fetchedAt || 0) + '|' + (l ? (+l.lat).toFixed(3) + ',' + (+l.lon).toFixed(3) : '') + '|' +
+      JSON.stringify(hourSel) + JSON.stringify(weekSel) + JSON.stringify(mapLayer);
+  }
+  var lastSig = null;
+  function buildAll() {
+    var sig = dataSig();
+    if (sig === lastSig) return;
+    lastSig = sig;
+    [['s-Home', false], ['s-HomeEN', true], ['s-HomePro', false], ['s-HomeProEN', true]].forEach(function (t) {
+      var sec = document.getElementById(t[0]); if (!sec) return;
+      try { waveCard(sec, t[1]); } catch (e) {}
+      try { sunArc(sec, t[1]); } catch (e) {}
+      try { tempGauges(sec, t[1]); } catch (e) {}
+      try { weekStrip(sec, t[1]); } catch (e) {}
+    });
+    [['s-Weather', false], ['s-WeatherEN', true]].forEach(function (t) {
+      var sec = document.getElementById(t[0]); if (!sec) return;
+      try { compass(sec, t[1]); } catch (e) {}
+      try { pressureGauge(sec, t[1]); } catch (e) {}
+      try { hourlyBar(sec, t[1]); } catch (e) {}
+    });
+    [['s-Moon', false], ['s-MoonEN', true]].forEach(function (t) {
+      var sec = document.getElementById(t[0]); if (!sec) return;
+      try { tideCurve(sec, t[1]); } catch (e) {}
+    });
+    [['s-Map', false], ['s-MapEN', true]].forEach(function (t) {
+      var sec = document.getElementById(t[0]); if (!sec) return;
+      try { mapCard(sec, t[1]); } catch (e) {}
+    });
+    [['s-Log', false], ['s-LogEN', true]].forEach(function (t) {
+      var sec = document.getElementById(t[0]); if (!sec) return;
+      try { catchesChart(sec, t[1]); } catch (e) {}
+    });
+  }
+  function tick() { try { buildAll(); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+  [200, 700, 1500, 2600, 4200, 7000, 11000, 16000].forEach(function (t) { setTimeout(tick, t); });
+  var prev = window.show;
+  if (typeof prev === 'function' && !prev.__sy41) {
+    var w = function () {
+      var r = prev.apply(this, arguments);
+      setTimeout(tick, 90); setTimeout(tick, 700);
+      return r;
+    };
+    w.__sy41 = 1;
+    window.show = w;
+  }
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.classList) return;
+    if (t.classList.contains('sy3-ok') || t.classList.contains('sy3-del')) {
+      setTimeout(function () { lastSig = null; tick(); }, 420);
+    }
+  }, true);
+  window.addEventListener('resize', function () {
+    lastSig = null;
+    setTimeout(tick, 120);
+    var cvs = document.querySelectorAll('.sy41-tide,.sy41-mapcard canvas');
+    for (var i = 0; i < cvs.length; i++) {
+      var cv = cvs[i];
+      if (cv.__redraw && cv.clientWidth > 4) { try { cv.__redraw(cv.clientWidth, cv.clientHeight); } catch (e) {} }
+    }
+  });
+  window.Sayyad41 = { build: function () { lastSig = null; tick(); } };
+})();
+</script>
+
 </body></html>
