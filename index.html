@@ -7769,6 +7769,21 @@ html,body{height:100% !important;background:#041626 !important}
 @keyframes sy44sun{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px)}}
 @keyframes sy44best{0%,100%{box-shadow:0 0 0 0 rgba(217,182,90,0)}50%{box-shadow:0 0 0 3px rgba(217,182,90,.16)}}
 </style>
+
+<style id="sy-v45">
+/* ---------- v45: كروت بتتفتح باللمس ---------- */
+#stage#stage .sy45-card{cursor:pointer;-webkit-tap-highlight-color:rgba(255,255,255,.06);transition:box-shadow .18s ease}
+#stage#stage .sy45-card:active{box-shadow:0 0 0 1px rgba(255,255,255,.10) inset}
+#stage#stage .sy45-c > .sy45-x,
+#stage#stage .sy45-c > .sy45-x ~ *{display:none !important}
+/* سهم صغير في آخر سطر العنوان */
+#stage#stage .sy45-card > *:first-child::after{
+  content:'';display:inline-block;width:7px;height:7px;margin-inline-start:7px;
+  border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;
+  transform:rotate(45deg) translateY(-2px);opacity:.5;flex:none;
+}
+#stage#stage .sy45-card:not(.sy45-c) > *:first-child::after{transform:rotate(-135deg) translateY(-1px);opacity:.4}
+</style>
 </style>
 <script id="sy-v41-js">/* صيّاد — v41: عشر إضافات حقيقية على نفس التصميم */
 (function () {
@@ -9059,6 +9074,121 @@ html,body{height:100% !important;background:#041626 !important}
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', motionPass); else motionPass();
     window.addEventListener('resize', function () { setTimeout(motionPass, 120); });
   })();
+
+    /* ================= v45: كروت مقفولة تتفتح باللمس ================= */
+    var SY45_KEY = 'sayyad_collapse_v45';
+    var sy45open = {};
+    try { (JSON.parse(localStorage.getItem(SY45_KEY) || '[]') || []).forEach(function (k) { sy45open[k] = 1; }); } catch (e) {}
+    function sy45save() { try { localStorage.setItem(SY45_KEY, JSON.stringify(Object.keys(sy45open))); } catch (e) {} }
+    function sy45title(card) {
+      var c = card.children[0];
+      var t = c ? (c.textContent || '') : '';
+      t = t.replace(/\s+/g, ' ').trim();
+      if (!t && card.children[1]) t = (card.children[1].textContent || '').replace(/\s+/g, ' ').trim();
+      return t.slice(0, 46);
+    }
+    function sy45key(sec, card) { return (sec.id || '?') + '|' + sy45title(card); }
+    function sy45keep(card) {
+      var kids = card.children, n = kids.length, k = 2, i, t;
+      /* أي رسمة (كانفس/SVG) في أول عنصرين تفضل ظاهرة في الوضع المقفول */
+      for (i = 1; i < Math.min(3, n); i++) {
+        t = kids[i].tagName;
+        if (t === 'CANVAS' || t === 'SVG' || kids[i].querySelector('canvas,svg')) k = Math.max(k, i + 1);
+      }
+      /* شارت الأسبوع في ذاكرة الصيد: السطر الأول + الشارت */
+      for (i = 1; i < n; i++) if (kids[i].classList && kids[i].classList.contains('sy41-chart')) k = Math.max(k, i + 1);
+      return k;
+    }
+    function sy45pass() {
+      var secs = document.querySelectorAll('#stage section:not([hidden])');
+      for (var s = 0; s < secs.length; s++) {
+        var sec = secs[s];
+        var sc = sec.querySelector(':scope > div[dir]');
+        if (!sc) continue;
+        var kids = sc.children;
+        for (var i = 0; i < kids.length; i++) {
+          var card = kids[i];
+          if (card.tagName !== 'DIV' || card.children.length < 3) continue;
+          if (card.classList.contains('sy-score-card') || card.classList.contains('sy-wave-wrap')) continue;
+          if (card.classList.contains('sy3-log') || card.classList.contains('sy-badges')) continue;
+          if (!card.classList.contains('sy45-card') && card.getBoundingClientRect().height < 104) continue;   /* الكروت القصيرة تسيبها زي ما هي */
+          var k = sy45keep(card), n = card.children.length;
+          if (k >= n) { card.classList.remove('sy45-card', 'sy45-c'); continue; }
+          card.classList.add('sy45-card');
+          var key = sy45key(sec, card);
+          var open = !!sy45open[key];
+          card.classList.toggle('sy45-c', !open);
+          card.setAttribute('data-sy45k', k);
+          card.setAttribute('aria-expanded', open ? 'true' : 'false');
+          for (var j = 0; j < n; j++) card.children[j].classList.toggle('sy45-x', j === k);
+          if (!card.__sy45l) { card.__sy45l = 1; card.addEventListener('click', function (e) { sy45toggle(this, e); }); }
+        }
+        /* صيدات ذاكرة الصيد: كل صيدة سطر واحد يتفتح */
+        var catches = sec.querySelectorAll('.sy3-catch');
+        for (var q = 0; q < catches.length; q++) {
+          var cc = catches[q];
+          if (cc.children.length < 2) continue;
+          if (!cc.classList.contains('sy45-card') && cc.getBoundingClientRect().height < 62) continue;
+          cc.classList.add('sy45-card');
+          var ck = 'catch|' + ((cc.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 46));
+          var copen = !!sy45open[ck];
+          cc.classList.toggle('sy45-c', !copen);
+          cc.setAttribute('data-sy45k', 1);
+          cc.setAttribute('aria-expanded', copen ? 'true' : 'false');
+          for (var w = 0; w < cc.children.length; w++) cc.children[w].classList.toggle('sy45-x', w === 1);
+          if (!cc.__sy45l) { cc.__sy45l = 1; cc.addEventListener('click', function (e) { sy45toggle(this, e); }); }
+        }
+      }
+    }
+    function sy45toggle(card, ev) {
+      if (!card || card.__sy45t && (Date.now() - card.__sy45t) < 320) return;
+      card.__sy45t = Date.now();
+      var k = parseInt(card.getAttribute('data-sy45k') || '2', 10);
+      var collapsed = card.classList.contains('sy45-c');
+      if (!collapsed && ev && ev.target) {
+        var t = ev.target, inHead = false;
+        for (var j = 0; j < k; j++) if (card.children[j] && card.children[j].contains(t)) { inHead = true; break; }
+        if (!inHead) return;
+      }
+      var sec = card.closest('section');
+      var key = card.classList.contains('sy3-catch')
+        ? 'catch|' + ((card.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 46))
+        : sy45key(sec || {}, card);
+      if (collapsed) sy45open[key] = 1; else delete sy45open[key];
+      sy45save();
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      sy45pass();
+    }
+    function sy45onclick(ev) {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      if (t.closest('a,button,input,textarea,select,.sy3-add,.sy-chip')) return;
+      var card = t.closest('.sy45-card');
+      if (card) sy45toggle(card, ev);
+    }
+    document.addEventListener('click', sy45onclick, true);
+    document.addEventListener('touchend', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest || !t.closest('.sy45-card')) return;
+      if (t.closest('a,button,input,textarea,select,.sy3-add,.sy-chip')) return;
+      sy45toggle(t.closest('.sy45-card'), null);
+    }, true);
+    window.__sy45 = { open: sy45open, pass: sy45pass, toggle: sy45toggle };
+    setInterval(sy45pass, 450);
+    var sy45t = 0;
+    document.addEventListener('scroll', function () {
+      if (sy45t) return;
+      sy45t = setTimeout(function () { sy45t = 0; sy45pass(); }, 140);
+    }, true);
+    (function () {
+      var s = window.show;
+      if (typeof s === 'function' && !s.__sy45) {
+        window.show = function () { var r = s.apply(this, arguments); setTimeout(sy45pass, 40); setTimeout(sy45pass, 240); setTimeout(sy45pass, 700); return r; };
+        window.show.__sy45 = 1;
+      }
+    })();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sy45pass); else sy45pass();
+    window.addEventListener('resize', function () { setTimeout(sy45pass, 140); });
 
   window.Sayyad41 = { build: function () { lastSig = null; tick(); } };
 })();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sayyad-pwa-v44-motion';
+const CACHE_NAME = 'sayyad-pwa-v45-collapse';
 const APP_ASSETS = [
   './',
   './index.html',
